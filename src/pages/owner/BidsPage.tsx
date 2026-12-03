@@ -106,7 +106,7 @@ export function BidsPage() {
           <EmptyState
             icon={FileStack}
             title={list.length ? 'No bids here' : 'No bids yet'}
-            description="Add a bid by hand or paste the invitation email and AI fills it in. Upload the plans and Plan Reader counts them."
+            description="Add the projects you are bidding on. Upload the plans and Plan Reader counts them."
             action={!list.length && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>New bid</Button>}
           />
         ) : (

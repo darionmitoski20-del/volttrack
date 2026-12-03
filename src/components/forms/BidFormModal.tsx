@@ -20,6 +20,9 @@ interface Form {
   notes: string;
 }
 
+/** "Fill from email" (AI) is hidden for now; set to true to show it again. */
+const SHOW_EMAIL_FILL = false;
+
 const EMPTY: Form = { name: '', address: '', gc_name: '', gc_contact: '', scope: '', due: '', walk: '', amount: '', notes: '' };
 
 /** Add a bid (by hand or from a pasted invitation email) or edit one. */
@@ -124,7 +127,7 @@ export function BidFormModal({
   return (
     <Modal open={open} onClose={onClose} title={bid ? 'Edit bid' : 'New bid'} className="max-w-2xl">
       <form onSubmit={save} className="space-y-4" noValidate>
-        {!bid && (
+        {SHOW_EMAIL_FILL && !bid && (
           <div className="rounded-2xl border border-volt-400 bg-volt-400/10 p-4">
             <p className="text-sm font-semibold text-ink">Got the invitation by email?</p>
             <p className="mb-2 text-xs text-ink-muted">Copy the whole email and paste it here. AI fills in the fields below.</p>
