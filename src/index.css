@@ -12,6 +12,25 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* iPhone: the page must never slide left/right. Wide parts (tables, tabs,
+     the plan) scroll inside their own box instead. */
+  /* clip (not hidden): it does not break the sticky header / bottom bar */
+  html, body, #root {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  /* Safari gives date/time inputs a fixed minimum width that can push
+     the page wider than the phone. */
+  input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'] {
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value { text-align: left; }
+
   body {
     @apply bg-navy-50 text-ink antialiased;
     font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
