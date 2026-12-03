@@ -8,7 +8,7 @@ const sizes = [
   { name: 'iphone14', ...devices['iPhone 14'] },
   { name: 'android360', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['Pixel 5'].userAgent },
 ];
-const OWNER = ['/app', '/app/employees', '/app/live-hours', '/app/job-sites', `/app/job-sites/${SITE}`, '/app/time-entries', '/app/timesheets',
+const OWNER = ['/app/bids', '/app', '/app/employees', '/app/live-hours', '/app/job-sites', `/app/job-sites/${SITE}`, '/app/time-entries', '/app/timesheets',
   '/app/inspections', '/app/materials', '/app/reports', '/app/analysis', '/app/chat', '/app/settings', '/app/profile'];
 const EMP = ['/me', '/me/time-entries', '/me/timesheets', '/me/calendar', '/me/job-sites', '/me/chat', '/me/materials', '/me/stats', '/me/profile', '/me/inspections'];
 const PLAN_TABS = ['Plan', 'Overview', 'By room', 'Daily report', 'Revisions', 'Review'];
@@ -50,6 +50,28 @@ for (const dev of sizes) {
     for (const p of role === 'owner' ? OWNER : EMP) {
       await page.goto(BASE + p);
       await shot(page, `${dev.name}-${role}${p.replace(/\//g, '_').replace(SITE, 'site')}`);
+    }
+    // bids: new bid modal, a test bid's page, then delete it
+    if (role === 'owner') {
+      await page.goto(BASE + '/app/bids');
+      await page.waitForTimeout(2500);
+      await page.getByRole('button', { name: 'New bid' }).first().click();
+      await shot(page, `${dev.name}-owner-bid-new`);
+      await page.getByLabel('Project name').fill('Shot test bid ' + dev.name);
+      await page.getByLabel('GC / Client').fill('Test GC Construction Company LLC');
+      await page.getByRole('button', { name: 'Add bid' }).click();
+      await page.waitForURL(/\/app\/bids\/[0-9a-f-]{36}/, { timeout: 20000 }).catch(() => {});
+      await shot(page, `${dev.name}-owner-bid-detail`);
+      await page.goto(BASE + '/app/bids');
+      await shot(page, `${dev.name}-owner-bids-list`);
+      await page.getByText('Shot test bid ' + dev.name).first().click().catch(() => {});
+      await page.waitForTimeout(2500);
+      const del = page.getByRole('button', { name: 'Delete bid' });
+      if (await del.isVisible().catch(() => false)) {
+        await del.click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.waitForTimeout(2500);
+      }
     }
     // the menu
     const menu = page.getByRole('button', { name: 'Menu' });
