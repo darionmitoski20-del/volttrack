@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Package,
   ClipboardCheck,
+  FileStack,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/lib/database.types';
@@ -30,6 +31,7 @@ const OWNER_NAV: NavItem[] = [
   { to: '/app/employees', label: 'Employees', icon: Users },
   { to: '/app/live-hours', label: 'Live Hours', icon: Zap },
   { to: '/app/job-sites', label: 'Job Sites', icon: MapPin },
+  { to: '/app/bids', label: 'Bids', icon: FileStack },
   { to: '/app/time-entries', label: 'Time Entries', icon: Clock },
   { to: '/app/timesheets', label: 'Timesheets', icon: CalendarCheck },
   { to: '/app/inspections', label: 'Inspections', icon: ClipboardCheck },

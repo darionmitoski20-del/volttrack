@@ -28,7 +28,7 @@ export function useJobSites() {
     queryKey: ['job-sites', companyId],
     queryFn: async (): Promise<JobSiteStats[]> => {
       const [sitesRes, assignRes, entriesRes] = await Promise.all([
-        supabase.from('job_sites').select('*').eq('company_id', companyId).order('created_at', {
+        supabase.from('job_sites').select('*').eq('company_id', companyId).neq('status', 'bid').order('created_at', {
           ascending: false,
         }),
         supabase.from('job_site_assignments').select('job_site_id').eq('company_id', companyId),
@@ -99,6 +99,7 @@ export function useJobSiteOptions() {
         .from('job_sites')
         .select('id, name, status')
         .eq('company_id', companyId)
+        .neq('status', 'bid')
         .order('name');
       if (error) throw error;
       return data;

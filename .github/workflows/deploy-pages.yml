@@ -44,7 +44,7 @@ jobs:
       - name: Static copies for app routes
         run: |
           for r in signin create-company reset-password accept-invitation \
-                   app app/employees app/job-sites app/time-entries app/timesheets app/materials app/inspections \
+                   app app/employees app/job-sites app/bids app/time-entries app/timesheets app/materials app/inspections \
                    app/reports app/live-hours app/analysis app/chat app/settings app/profile \
                    me me/time-entries me/timesheets me/calendar me/job-sites me/chat me/materials me/inspections \
                    me/stats me/profile; do

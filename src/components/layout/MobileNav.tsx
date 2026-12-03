@@ -42,9 +42,9 @@ export function MobileNav() {
             <>
               <BottomLink item={items[0]} />
               <BottomLink item={items[3]} />
-              <BottomLink item={items[6]} />
-              <BottomLink item={items[10]} badge />
-              <BottomLink item={items[11]} />
+              <BottomLink item={items[7]} />
+              <BottomLink item={items[11]} badge />
+              <BottomLink item={items[12]} />
             </>
           )}
         </div>

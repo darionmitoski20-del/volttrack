@@ -18,6 +18,8 @@ import { TimeEntriesPage } from '@/pages/owner/TimeEntriesPage';
 import { TimesheetsPage } from '@/pages/owner/TimesheetsPage';
 import { MaterialsPage } from '@/pages/owner/MaterialsPage';
 import { InspectionsPage } from '@/pages/shared/InspectionsPage';
+import { BidsPage } from '@/pages/owner/BidsPage';
+import { BidDetailPage } from '@/pages/owner/BidDetailPage';
 import { ReportsPage } from '@/pages/owner/ReportsPage';
 import { SettingsPage } from '@/pages/owner/SettingsPage';
 import { OwnerProfilePage } from '@/pages/owner/OwnerProfilePage';
@@ -74,6 +76,8 @@ const router = createBrowserRouter([
                   { path: 'job-sites', element: <JobSitesPage /> },
                   { path: 'job-sites/:id', element: <JobSiteDetailPage /> },
                   { path: 'job-sites/:id/plans', element: <PlanReaderPage /> },
+                  { path: 'bids', element: <BidsPage /> },
+                  { path: 'bids/:id', element: <BidDetailPage /> },
                   { path: 'time-entries', element: <TimeEntriesPage /> },
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },

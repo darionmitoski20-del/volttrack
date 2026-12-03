@@ -81,7 +81,7 @@ export function useReports(filters: ReportFilters) {
 
       const [entriesRes, sitesRes] = await Promise.all([
         q.returns<RawEntry[]>(),
-        supabase.from('job_sites').select('id, name, estimated_hours').eq('company_id', companyId),
+        supabase.from('job_sites').select('id, name, estimated_hours').eq('company_id', companyId).neq('status', 'bid'),
       ]);
       if (entriesRes.error) throw entriesRes.error;
       if (sitesRes.error) throw sitesRes.error;

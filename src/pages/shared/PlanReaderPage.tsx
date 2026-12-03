@@ -43,7 +43,8 @@ export function PlanReaderPage() {
   ];
   if (isOwner) tabs.push(['review', 'Review']);
 
-  const back = isOwner ? `/app/job-sites/${id}` : '/me/job-sites';
+  const isBid = (site.data?.status as string | undefined) === 'bid';
+  const back = isOwner ? (isBid ? `/app/bids/${id}` : `/app/job-sites/${id}`) : '/me/job-sites';
 
   return (
     <div>

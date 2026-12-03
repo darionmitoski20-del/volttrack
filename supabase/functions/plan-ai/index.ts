@@ -91,6 +91,14 @@ no other text, with this shape (use [] when a section is not on the sheet, never
   "panels": [ { "name": "", "voltage": "", "main": "", "location": "", "circuits": [ { "ckt": "", "description": "", "breaker": "" } ] } ],
   "notes": [ "" ] }`;
 
+const INVITE_PROMPT = `Read this invitation to bid (email text) sent to an ELECTRICAL subcontractor in the US.
+Return ONLY a JSON object, no other text, with exactly these keys (null when the email does not say it; never invent):
+{ "name": "project name, short", "address": "project street address, city, state", "gc_name": "general contractor / company that sent the invite",
+  "gc_contact": "contact person, email and/or phone of the GC estimator", "scope": "trade / divisions to bid, short (e.g. Div 26 Electrical + Div 27 Communications)",
+  "due_at": "bid due date and time as ISO 8601 with the local US offset if known (e.g. 2026-12-04T14:00:00-05:00)",
+  "walkthrough_at": "pre-bid meeting / walk-through date and time, ISO 8601 like due_at" }
+If only a date is given, use 17:00 local time for due_at and 09:00 for walkthrough_at. A year that is missing is the next such date after today.`;
+
 const QA_PROMPT = `Answer the question about the attached electrical drawing set for an electrical contractor.
 Be specific and short. Mention sheet numbers and rooms. If the drawings do not say, say so.
 Answer in the same language as the question.`;
@@ -440,6 +448,29 @@ Deno.serve(async (req) => {
         return json({ status: 'error' });
       }
       return json({ status: 'running' });
+    }
+
+    // ---------------------------------------------------------------- bid invitation email -> bid fields
+    if (action === 'parse_invite') {
+      if (!isOwner) return json({ error: 'Only the owner can add bids' }, 403);
+      const text = String(body.text ?? '').trim().slice(0, 20000);
+      if (text.length < 20) return json({ error: 'Paste the whole invitation email' }, 400);
+      const today = String(body.today ?? new Date().toISOString()).slice(0, 30);
+      const prompt = `${INVITE_PROMPT}\nToday is ${today}.\n\nEMAIL:\n${text}`;
+      let answer = '';
+      if (PROVIDER === 'openai') {
+        const job = await openaiStart([{ type: 'input_text', text: prompt }], true);
+        for (let i = 0; i < 30; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const out = await openaiGet(job.id);
+          if (out.status === 'completed' || out.status === 'incomplete') { answer = openaiText(out); break; }
+          if (['failed', 'cancelled'].includes(out.status)) throw new Error(out.error?.message ?? out.status);
+        }
+        if (!answer) return json({ error: 'AI took too long, try again' }, 504);
+      } else {
+        answer = await claude([{ type: 'text', text: prompt }], 1500);
+      }
+      return json({ invite: parseJson(answer) });
     }
 
     // ---------------------------------------------------------------- legend / schedule images

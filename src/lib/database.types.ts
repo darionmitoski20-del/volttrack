@@ -407,6 +407,28 @@ export interface Inspection {
   updated_at: string;
 }
 
+export type BidStatus = 'invited' | 'estimating' | 'submitted' | 'won' | 'lost';
+
+export interface Bid {
+  id: string;
+  company_id: string;
+  job_site_id: string;
+  gc_name: string | null;
+  gc_contact: string | null;
+  scope: string | null;
+  due_at: string | null;
+  walkthrough_at: string | null;
+  status: BidStatus;
+  amount: number | null;
+  notes: string | null;
+  source: 'manual' | 'email';
+  submitted_at: string | null;
+  decided_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CompanyBilling {
   company_id: string;
   plan: string;
@@ -482,6 +504,7 @@ export interface Database {
       plan_ai_questions: TableDef<PlanAiQuestion>;
       company_billing: TableDef<CompanyBilling>;
       inspections: TableDef<Inspection>;
+      bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
     };
     Views: Record<string, never>;
