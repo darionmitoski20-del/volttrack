@@ -6,9 +6,9 @@ import { useCompanyContext } from './useCompanyContext';
 import type { MemberWithProfile } from './types';
 
 export function useEmployees() {
-  const { companyId } = useCompanyContext();
+  const { companyId, userId } = useCompanyContext();
   return useQuery({
-    queryKey: ['employees', companyId],
+    queryKey: ['employees', companyId, userId],
     queryFn: async (): Promise<MemberWithProfile[]> => {
       const { data, error } = await supabase
         .from('company_members')
@@ -17,7 +17,8 @@ export function useEmployees() {
         .order('created_at', { ascending: true })
         .returns<MemberWithProfile[]>();
       if (error) throw error;
-      return data;
+      // Demo company: every "Owner" tap is a new demo session. Show only yours.
+      return data.filter((m) => !(m.role === 'owner' && m.profile?.full_name === 'Demo Owner' && m.user_id !== userId));
     },
   });
 }
