@@ -14,7 +14,7 @@ export const BID_STATUSES: { id: BidStatus; label: string; cls: string }[] = [
   { id: 'lost', label: 'Lost', cls: 'bg-slate-100 text-slate-600' },
 ];
 
-export const bidStatus = (s: BidStatus) => BID_STATUSES.find((x) => x.id === s) ?? BID_STATUSES[0];
+export const bidStatus = (s: BidStatus) => BID_STATUSES.find((x) => x.id === s) ?? BID_STATUSES[0]!;
 
 const SELECT = '*, site:job_sites(id, name, address, client_name, status, budget_amount, start_date, estimated_hours)';
 
