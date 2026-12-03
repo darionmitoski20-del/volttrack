@@ -188,7 +188,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 /** Plan Reader counts of the bid's plans (the newest version). */
 function PlansCard({ bid }: { bid: BidRow }) {
   const plan = useCurrentPlan(bid.job_site_id);
-  const planUrl = `/app/job-sites/${bid.job_site_id}/plans`;
+  const planUrl = bid.status === 'won' ? `/app/job-sites/${bid.job_site_id}/plans` : `/app/bids/${bid.job_site_id}/plans`;
 
   const sum = useMemo(() => {
     const items = (plan.data?.items ?? []).filter((i) => !i.existing);

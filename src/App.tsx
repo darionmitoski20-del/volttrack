@@ -78,6 +78,7 @@ const router = createBrowserRouter([
                   { path: 'job-sites/:id/plans', element: <PlanReaderPage /> },
                   { path: 'bids', element: <BidsPage /> },
                   { path: 'bids/:id', element: <BidDetailPage /> },
+                  { path: 'bids/:id/plans', element: <PlanReaderPage /> },
                   { path: 'time-entries', element: <TimeEntriesPage /> },
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
