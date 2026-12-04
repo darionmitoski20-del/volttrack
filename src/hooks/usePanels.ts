@@ -151,10 +151,11 @@ export function useLinkDevices(jobSiteId: string) {
 
 // ---- panels from the AI report's panel schedules ----------------------------------
 
-interface AiCircuit { ckt?: string; description?: string; breaker?: string; wire?: string }
-export interface AiPanel { name?: string; voltage?: string; main?: string; location?: string; circuits?: AiCircuit[] }
+interface AiCircuit { ckt?: string | number | null; description?: string | null; breaker?: string | number | null; wire?: string | null }
+export interface AiPanel { name?: string | null; voltage?: string | null; main?: string | null; location?: string | null; circuits?: AiCircuit[] | null }
 
-function systemFrom(v = ''): string {
+function systemFrom(v: string | null | undefined): string {
+  v = String(v ?? '');
   if (/480|277/.test(v)) return '480Y/277V 3Ø 4W';
   if (/208/.test(v)) return '208Y/120V 3Ø 4W';
   if (/240/.test(v) && /3\s*(ph|Ø|φ)|delta|Δ/i.test(v)) return '240V 3Ø Δ';
@@ -163,7 +164,8 @@ function systemFrom(v = ''): string {
 }
 
 /** "20/1", "20A 1P", "2P-30A", "30" → amps and poles. */
-function breakerFrom(s = ''): { amps: number; poles: number } {
+function breakerFrom(raw: string | number | null | undefined): { amps: number; poles: number } {
+  const s = String(raw ?? '');
   const p = s.match(/(\d)\s*P\b/i) ?? s.match(/\/\s*(\d)\b/);
   const a = s.match(/(\d{2,4})\s*A?\s*(?:\/|$|\s|-|AT)/i) ?? s.match(/(\d{2,4})/);
   const amps = a ? Number(a[1]) : 20;
@@ -175,15 +177,16 @@ export function breakersFromAi(panel: AiPanel): { spaces: number; system: string
   const rows: BreakerInput[] = [];
   const taken = new Set<number>();
   for (const c of panel.circuits ?? []) {
-    const nums = (c.ckt ?? '').match(/\d+/g)?.map(Number) ?? [];
+    if (!c) continue;
+    const nums = String(c?.ckt ?? '').match(/\d+/g)?.map(Number) ?? [];
     const n = nums[0];
     if (!n || taken.has(n)) continue;
     const br = breakerFrom(c.breaker);
     const poles = nums.length > 1 ? Math.min(3, nums.length) : br.poles;
-    const desc = (c.description ?? '').trim();
+    const desc = String(c.description ?? '').trim();
     const spare = /^spare$/i.test(desc), space = /^space$/i.test(desc);
     rows.push({
-      n, poles, amps: br.amps, type: spare ? 'Spare' : space ? 'Space' : /gfci|gfi/i.test(desc + (c.breaker ?? '')) ? 'GFCI' : 'Standard',
+      n, poles, amps: br.amps, type: spare ? 'Spare' : space ? 'Space' : /gfci|gfi/i.test(desc + String(c.breaker ?? '')) ? 'GFCI' : 'Standard',
       description: spare || space ? null : desc || null, room: null, brand: null, model: null,
     });
     for (let i = 0; i < poles; i++) taken.add(n + 2 * i);
@@ -226,7 +229,7 @@ export function useImportAiPanels(jobSiteId: string) {
           .from('panels')
           .insert({
             company_id: companyId, job_site_id: jobSiteId, created_by: userId, source: 'plan',
-            name: (p.name ?? 'Panel').slice(0, 40), system, spaces, main: p.main || null, brand: null, location: p.location || null,
+            name: String(p.name ?? 'Panel').slice(0, 40), system, spaces, main: p.main ? String(p.main).slice(0, 80) : null, brand: null, location: p.location ? String(p.location) : null,
           } as never)
           .select('id')
           .single();

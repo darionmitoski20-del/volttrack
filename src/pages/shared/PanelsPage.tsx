@@ -53,7 +53,7 @@ export function PanelsPage() {
     return m;
   }, [links.data]);
 
-  const newFromPlan = (ai.data ?? []).filter((a) => !list.some((p) => p.name.trim().toUpperCase() === (a.name ?? '').trim().toUpperCase()));
+  const newFromPlan = (ai.data ?? []).filter((a) => !list.some((p) => p.name.trim().toUpperCase() === String(a.name ?? '').trim().toUpperCase()));
 
   const runImport = () => {
     setError(null);
