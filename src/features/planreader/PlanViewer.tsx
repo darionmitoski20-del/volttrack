@@ -137,6 +137,13 @@ export function PlanViewer({
     });
   };
 
+  // The dialog takes focus when it opens; put it in the text box so you can type right away.
+  useEffect(() => {
+    if (!issueAt) return;
+    const t = setTimeout(() => document.getElementById('issue-note')?.focus(), 80);
+    return () => clearTimeout(t);
+  }, [issueAt]);
+
   // Open the sheet of ?issue= and center on it.
   const focusIssue = focusId ? (issuesQ.data ?? []).find((x) => x.id === focusId) : undefined;
   useEffect(() => {
@@ -676,7 +683,7 @@ export function PlanViewer({
 
       <Modal open={!!issueAt} onClose={() => setIssueAt(null)} title={punch ? `Punch item · ${punch.title}` : 'Mark a problem'}>
         <div className="space-y-3">
-          <Textarea aria-label={punch ? 'Punch item' : 'What is wrong?'} rows={3} autoFocus value={issueNote} onChange={(e) => setIssueNote(e.target.value)} placeholder={punch ? 'Write the item as it is on the punch list, e.g. Rm 214 – cover plate missing' : 'e.g. Outlet missing, box in the wrong place, damaged…'} />
+          <Textarea id="issue-note" aria-label={punch ? 'Punch item' : 'What is wrong?'} rows={3} autoFocus value={issueNote} onChange={(e) => setIssueNote(e.target.value)} placeholder={punch ? 'Write the item as it is on the punch list, e.g. Rm 214 – cover plate missing' : 'e.g. Outlet missing, box in the wrong place, damaged…'} />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setIssueAt(null)}>Cancel</Button>
             <Button variant={punch ? 'primary' : 'danger'} icon={<AlertCircle className="h-4 w-4" />} loading={addIssue.isPending} onClick={saveIssue}>{punch ? 'Add punch item' : 'Mark problem'}</Button>
