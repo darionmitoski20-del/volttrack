@@ -46,7 +46,8 @@ const DEVICE_DISC: Record<string, string> = {
   emergency: 'Lighting', data: 'Low voltage', fire_alarm: 'Fire alarm', panel: 'Power',
 };
 
-const norm = (s: string) => s.toUpperCase().replace(/^(RM|ROOM|RM\.)\s*/, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = (s: string) =>
+  s.toUpperCase().replace(/^(RM\.?|ROOM)\s*/, '').replace(/[^A-Z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Does a Plan Reader room ("214 CLASSROOM") match what the punch list says ("214", "Room 214", "Gym")? */
 function roomMatches(planRoom: string, wanted: string): boolean {
