@@ -74,6 +74,9 @@ export function PunchListPage() {
         </Card>
       ) : (
         <>
+          {shown.length === 0 && (
+            <Card><CardBody><p className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> All punch lists on this job are done.</p></CardBody></Card>
+          )}
           {shown.map((p) => (
             <PunchCard key={p.id} list={p} items={byList.get(p.id) ?? []} base={base} isOwner={isOwner} timezone={timezone} />
           ))}
