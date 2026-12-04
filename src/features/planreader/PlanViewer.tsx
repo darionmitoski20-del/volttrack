@@ -726,8 +726,12 @@ export function PlanViewer({
                 onChange={(e) => linkDevices.mutate({ uids: [tip.item.uid], breakerId: e.target.value || null }, { onError: (err) => showToast('Could not save', errorMessage(err, 'Try again.')) })}
               >
                 <option value="" className="text-ink">— none —</option>
-                {breakers.filter((b) => b.type !== 'Space').map((b) => (
-                  <option key={b.id} value={b.id} className="text-ink">{b.label}{b.description ? ` · ${b.description}` : ''}{b.room ? ` · ${b.room}` : ''}</option>
+                {(panelsQ.data ?? []).map((p) => (
+                  <optgroup key={p.id} label={p.name} className="text-ink">
+                    {breakers.filter((b) => b.panel_id === p.id && b.type !== 'Space').map((b) => (
+                      <option key={b.id} value={b.id} className="text-ink">{b.label}{b.description ? ` · ${b.description}` : ''}{b.room ? ` · ${b.room}` : ''}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               {breakerOf.get(tip.item.uid) && (
