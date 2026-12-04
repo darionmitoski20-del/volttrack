@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Hand, MousePointer2, Plus, Maximize2, ZoomIn, ZoomOut, Check, X, Trash2, Pencil, Eraser, Undo2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -9,12 +10,14 @@ import { errorMessage } from '@/lib/supabase';
 import { formatDate, formatTime } from '@/lib/datetime';
 import type { PlanItem, PlanSheet } from '@/lib/database.types';
 import { useAddPlanItem, useDeletePlanItem, useMarkWork, usePlanDrawings, useAddDrawing, useDeleteDrawing, usePlanIssues, useAddIssue, useSetIssueStatus, useDeleteIssue, type PlanIssueRow, type WorkState } from '@/hooks/usePlans';
+import { usePunchLists } from '@/hooks/usePunch';
 import { CLASSES } from './engine';
 import { roomLabel, isCountable } from './labels';
 
 type Tool = 'pan' | 'select' | 'add' | 'draw' | 'erase' | 'issue';
 
 const ISSUE = '#dc2626';
+const PUNCH = '#ea580c';
 
 // Pencil colours for drawn routes.
 const PEN_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#ea580c', '#9333ea', '#111827'];
@@ -66,6 +69,15 @@ export function PlanViewer({
   const [issueAt, setIssueAt] = useState<{ x: number; y: number } | null>(null);
   const [issueNote, setIssueNote] = useState('');
   const [issueTip, setIssueTip] = useState<{ issue: PlanIssueRow; x: number; y: number } | null>(null);
+  // ?punch=<list id>: the owner is marking punch items; ?issue=<id>: show that item.
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const punchId = params.get('punch');
+  const focusId = params.get('issue');
+  const punchQ = usePunchLists(punchId ? jobSiteId : '');
+  const punch = punchId ? punchQ.data?.find((p) => p.id === punchId) : undefined;
+  const punchUrl = location.pathname.replace(/\/plans$/, '/punch');
+  const [flash, setFlash] = useState<string | null>(null);
 
   const storageKey = `plan-sheet-${jobSiteId}`;
   const [sheetNo, setSheetNo] = useState<string>(() => {
@@ -76,7 +88,7 @@ export function PlanViewer({
     return sheets[0]?.number ?? '';
   });
   const sheet = sheets.find((s) => s.number === sheetNo) ?? sheets[0];
-  const [tool, setTool] = useState<Tool>('pan');
+  const [tool, setTool] = useState<Tool>(() => (punchId && isOwner ? 'issue' : 'pan'));
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [onlyOpen, setOnlyOpen] = useState(false);
@@ -124,6 +136,22 @@ export function PlanViewer({
       return { s, x: vp.clientWidth / 2 - x * s, y: vp.clientHeight / 2 - y * s };
     });
   };
+
+  // Open the sheet of ?issue= and center on it.
+  const focusIssue = focusId ? (issuesQ.data ?? []).find((x) => x.id === focusId) : undefined;
+  useEffect(() => {
+    if (focusIssue && sheets.some((x) => x.number === focusIssue.sheet)) setSheetNo(focusIssue.sheet);
+  }, [focusIssue?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!focusIssue || sheet?.number !== focusIssue.sheet) return;
+    const t = setTimeout(() => {
+      const vp = vpRef.current;
+      if (vp) setView({ s: 1, x: vp.clientWidth / 2 - focusIssue.x, y: vp.clientHeight / 2 - focusIssue.y });
+      setFlash(focusIssue.id);
+    }, 250);
+    const t2 = setTimeout(() => setFlash(null), 3500);
+    return () => { clearTimeout(t); clearTimeout(t2); };
+  }, [focusIssue?.id, sheet?.number]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, cx: number, cy: number) =>
     setView((v) => {
@@ -308,7 +336,7 @@ export function PlanViewer({
   const saveIssue = async () => {
     if (!issueAt || !sheet) return;
     try {
-      await addIssue.mutateAsync({ sheet: sheet.number, x: Math.round(issueAt.x), y: Math.round(issueAt.y), note: issueNote.trim() || null });
+      await addIssue.mutateAsync({ sheet: sheet.number, x: Math.round(issueAt.x), y: Math.round(issueAt.y), note: issueNote.trim() || null, punch_list_id: punch?.id ?? null });
       setIssueAt(null);
     } catch (err) {
       showToast('Could not save the problem', errorMessage(err, 'Try again.'));
@@ -356,6 +384,18 @@ export function PlanViewer({
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_300px]">
+      {punchId && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-3 lg:col-span-2">
+          <div className="min-w-0 flex-1 text-sm text-ink">
+            <b>Punch list: {punch?.title ?? '…'}</b>
+            <span className="block text-ink-muted">
+              {isOwner ? 'Pick the sheet, then tap the plan where each item is and type it in.' : 'Orange P = punch item. Tap one to mark it fixed.'}
+              {' '}{(issuesQ.data ?? []).filter((x) => x.punch_list_id === punchId).length} items marked.
+            </span>
+          </div>
+          <Link to={punchUrl} className="inline-flex h-9 items-center rounded-lg bg-navy-900 px-3 text-sm font-semibold text-white hover:bg-navy-800">Done · back to punch list</Link>
+        </div>
+      )}
       <div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Select aria-label="Sheet" value={sheet.number} onChange={(e) => setSheetNo(e.target.value)} className="w-full sm:max-w-xs">
@@ -430,14 +470,15 @@ export function PlanViewer({
               })}
               {rect && <rect x={rect[0]} y={rect[1]} width={rect[2]} height={rect[3]} fill="rgba(245,158,11,0.12)" stroke="#f59e0b" strokeWidth={2 / view.s} />}
               {addAt && <circle cx={addAt.x} cy={addAt.y} r={r * 1.3} fill="none" stroke="#2563eb" strokeWidth={3} strokeDasharray="4 3" />}
-              {sheetIssues.filter((x) => x.status === 'open').map((x) => (
+              {sheetIssues.filter((x) => x.status === 'open' || x.id === flash).map((x) => (
                 <g key={x.id}>
-                  <circle cx={x.x} cy={x.y} r={r * 1.9} fill={ISSUE} fillOpacity={0.18} stroke={ISSUE} strokeWidth={4} />
-                  <text x={x.x} y={x.y} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.9} fontWeight={800} fill={ISSUE} style={{ pointerEvents: 'none' }}>!</text>
+                  {x.id === flash && <circle cx={x.x} cy={x.y} r={r * 4} fill="none" stroke={x.punch_list_id ? PUNCH : ISSUE} strokeWidth={6} strokeOpacity={0.6} />}
+                  <circle cx={x.x} cy={x.y} r={r * 1.9} fill={x.status === 'fixed' ? DONE : x.punch_list_id ? PUNCH : ISSUE} fillOpacity={0.18} stroke={x.status === 'fixed' ? DONE : x.punch_list_id ? PUNCH : ISSUE} strokeWidth={4} />
+                  <text x={x.x} y={x.y} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.9} fontWeight={800} fill={x.status === 'fixed' ? DONE : x.punch_list_id ? PUNCH : ISSUE} style={{ pointerEvents: 'none' }}>{x.status === 'fixed' ? '✓' : x.punch_list_id ? 'P' : '!'}</text>
                   <circle data-issue={x.id} cx={x.x} cy={x.y} r={Math.max(r * 2.2, 18 / view.s)} fill="transparent" style={{ cursor: 'pointer' }} />
                 </g>
               ))}
-              {issueAt && <circle cx={issueAt.x} cy={issueAt.y} r={r * 1.9} fill={ISSUE} fillOpacity={0.18} stroke={ISSUE} strokeWidth={4} strokeDasharray="6 4" />}
+              {issueAt && <circle cx={issueAt.x} cy={issueAt.y} r={r * 1.9} fill={punch ? PUNCH : ISSUE} fillOpacity={0.18} stroke={punch ? PUNCH : ISSUE} strokeWidth={4} strokeDasharray="6 4" />}
             </svg>
           </div>
 
@@ -503,7 +544,7 @@ export function PlanViewer({
           )}
           {tool === 'issue' && (
             <div data-ui className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-white/90 px-3 py-1.5 text-xs text-ink-muted shadow">
-              Tap the plan where the problem is
+              {punch ? 'Tap the plan where each punch item is' : 'Tap the plan where the problem is'}
             </div>
           )}
           {tool === 'add' && (
@@ -537,13 +578,13 @@ export function PlanViewer({
         {sheetIssues.length > 0 && (
           <>
             <h3 className="mb-1 mt-4 flex items-center gap-1.5 text-sm font-semibold text-ink">
-              <AlertCircle className="h-4 w-4 text-red-600" /> Problems
+              <AlertCircle className="h-4 w-4 text-red-600" /> Problems &amp; punch
               <span className="font-normal text-ink-subtle">({sheetIssues.filter((x) => x.status === 'open').length} open)</span>
             </h3>
             {sheetIssues.map((x) => (
               <div key={x.id} className={`border-b border-navy-100 py-1.5 text-sm ${x.status === 'fixed' ? 'opacity-60' : ''}`}>
                 <button type="button" className="block w-full text-left" onClick={() => centerOn(x.x, x.y)}>
-                  <span className={x.status === 'fixed' ? 'text-ink line-through' : 'text-ink'}>{x.note || 'Problem (no note)'}</span>
+                  <span className={x.status === 'fixed' ? 'text-ink line-through' : 'text-ink'}>{x.punch_list_id && <b className="mr-1 text-orange-600">P</b>}{x.note || (x.punch_list_id ? 'Punch item' : 'Problem (no note)')}</span>
                   <span className="block text-xs text-ink-muted">
                     {x.author?.full_name ?? 'Someone'} · {formatDate(x.created_at, timezone)}
                     {x.status === 'fixed' && ` · fixed${x.fixer ? ` by ${x.fixer.full_name}` : ''}`}
@@ -633,12 +674,12 @@ export function PlanViewer({
         </div>
       )}
 
-      <Modal open={!!issueAt} onClose={() => setIssueAt(null)} title="Mark a problem">
+      <Modal open={!!issueAt} onClose={() => setIssueAt(null)} title={punch ? `Punch item · ${punch.title}` : 'Mark a problem'}>
         <div className="space-y-3">
-          <Textarea aria-label="What is wrong?" rows={3} autoFocus value={issueNote} onChange={(e) => setIssueNote(e.target.value)} placeholder="e.g. Outlet missing, box in the wrong place, damaged…" />
+          <Textarea aria-label={punch ? 'Punch item' : 'What is wrong?'} rows={3} autoFocus value={issueNote} onChange={(e) => setIssueNote(e.target.value)} placeholder={punch ? 'Write the item as it is on the punch list, e.g. Rm 214 – cover plate missing' : 'e.g. Outlet missing, box in the wrong place, damaged…'} />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setIssueAt(null)}>Cancel</Button>
-            <Button variant="danger" icon={<AlertCircle className="h-4 w-4" />} loading={addIssue.isPending} onClick={saveIssue}>Mark problem</Button>
+            <Button variant={punch ? 'primary' : 'danger'} icon={<AlertCircle className="h-4 w-4" />} loading={addIssue.isPending} onClick={saveIssue}>{punch ? 'Add punch item' : 'Mark problem'}</Button>
           </div>
         </div>
       </Modal>

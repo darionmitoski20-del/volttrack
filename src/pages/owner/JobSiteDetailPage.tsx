@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, UserPlus, X, MapPin, ScanLine, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, UserPlus, X, MapPin, ScanLine, Trash2, ClipboardList } from 'lucide-react';
 import { formatDate, formatDuration, formatTime, minutesBetween } from '@/lib/datetime';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { useJobSite, useDeleteJobSite, useUpdateJobSite } from '@/hooks/useJobSites';
@@ -62,6 +62,12 @@ export function JobSiteDetailPage() {
                     className="inline-flex h-11 items-center gap-2 rounded-xl bg-volt-500 px-4 text-sm font-semibold text-navy-900 shadow-card hover:bg-volt-400"
                   >
                     <ScanLine className="h-4 w-4" /> Plan Reader
+                  </Link>
+                  <Link
+                    to={`/app/job-sites/${id}/punch`}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-navy-200 bg-white px-4 text-sm font-semibold text-ink shadow-card hover:bg-navy-50"
+                  >
+                    <ClipboardList className="h-4 w-4" /> Punch list
                   </Link>
                   <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)}>
                     Edit

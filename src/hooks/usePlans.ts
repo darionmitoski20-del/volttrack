@@ -309,9 +309,9 @@ export function useAddIssue(jobSiteId: string) {
   const { companyId, userId } = useCompanyContext();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (d: { sheet: string; x: number; y: number; note: string | null }) => {
+    mutationFn: async (d: { sheet: string; x: number; y: number; note: string | null; punch_list_id?: string | null }) => {
       const { error } = await supabase.from('plan_issues')
-        .insert({ company_id: companyId, job_site_id: jobSiteId, sheet: d.sheet, x: d.x, y: d.y, note: d.note, created_by: userId });
+        .insert({ company_id: companyId, job_site_id: jobSiteId, sheet: d.sheet, x: d.x, y: d.y, note: d.note, created_by: userId, punch_list_id: d.punch_list_id ?? null } as never);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['plan-issues'] }),

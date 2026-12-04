@@ -371,6 +371,23 @@ export interface PlanIssue {
   created_at: string;
   fixed_by: string | null;
   fixed_at: string | null;
+  punch_list_id: string | null;
+}
+
+export interface PunchList {
+  id: string;
+  company_id: string;
+  job_site_id: string;
+  title: string;
+  from_name: string | null;
+  received_on: string | null;
+  due_on: string | null;
+  notes: string | null;
+  file_path: string | null;
+  file_name: string | null;
+  file_type: string | null;
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface PlanAiPage {
@@ -500,6 +517,7 @@ export interface Database {
       plan_symbols: TableDef<PlanSymbol>;
       plan_drawings: TableDef<PlanDrawing>;
       plan_issues: TableDef<PlanIssue>;
+      punch_lists: TableDef<PunchList>;
       plan_ai_pages: TableDef<PlanAiPage>;
       plan_ai_questions: TableDef<PlanAiQuestion>;
       company_billing: TableDef<CompanyBilling>;
