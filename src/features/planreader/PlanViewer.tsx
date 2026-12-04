@@ -635,7 +635,7 @@ export function PlanViewer({
           <div className="mb-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-2.5">
             <p className="text-sm font-semibold text-ink">Put all at once on {panelFocus.label}</p>
             <p className="mb-1.5 text-xs text-ink-muted">This sheet. Or tap a room below, then “Put on breaker”.</p>
-            {names.map(([n, c]) => {
+            {names.map(([n]) => {
               const uids = sheetItems.filter((i) => i.name === n && !i.existing).map((i) => i.uid);
               const mine = uids.filter((u) => breakerOf.get(u)?.id === pickId).length;
               if (!uids.length) return null;

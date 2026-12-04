@@ -134,6 +134,7 @@ export function PanelsPage() {
         jobSiteId={id}
         onClose={() => setPanelForm({ open: false })}
         onSaved={(pid) => setSel(null, pid)}
+        onDelete={isOwner ? () => { setPanelForm({ open: false }); setConfirmDel(true); } : undefined}
       />
       <ConfirmDialog
         open={confirmDel}
@@ -372,7 +373,7 @@ function Directory({ panel, siteName, linked, onPick }: { panel: PanelWithBreake
   );
 }
 
-function PanelFormModal({ open, panel, jobSiteId, onClose, onSaved }: { open: boolean; panel?: PanelWithBreakers; jobSiteId: string; onClose: () => void; onSaved: (id: string) => void }) {
+function PanelFormModal({ open, panel, jobSiteId, onClose, onSaved, onDelete }: { open: boolean; panel?: PanelWithBreakers; jobSiteId: string; onClose: () => void; onSaved: (id: string) => void; onDelete?: () => void }) {
   const save = useSavePanel(jobSiteId);
   const [f, setF] = useState<PanelInput>({ name: '', system: SYSTEMS[1]!.id, spaces: 42, main: 'MLO 225A', brand: 'Siemens', location: '' });
   const [error, setError] = useState<string | null>(null);
@@ -408,7 +409,10 @@ function PanelFormModal({ open, panel, jobSiteId, onClose, onSaved }: { open: bo
         </div>
         <FormField label="Location" htmlFor="p-loc"><Input id="p-loc" value={f.location ?? ''} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="e.g. Elec. room 2E5" /></FormField>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {panel && onDelete && (
+            <Button type="button" variant="ghost" className="mr-auto text-red-600" icon={<Trash2 className="h-4 w-4" />} onClick={onDelete}>Delete panel</Button>
+          )}
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" loading={save.isPending}>{panel ? 'Save' : 'Create panel'}</Button>
         </div>
