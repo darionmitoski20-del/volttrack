@@ -8,7 +8,7 @@ const sizes = [
   { name: 'iphone14', ...devices['iPhone 14'] },
   { name: 'android360', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['Pixel 5'].userAgent },
 ];
-const OWNER = ['/app/bids', '/app', '/app/employees', '/app/live-hours', '/app/job-sites', `/app/job-sites/${SITE}`, '/app/time-entries', '/app/timesheets',
+const OWNER = ['/app/job-sites/b00ac9bf-073d-45a3-a121-2dc8e5f2bd4e/panels', '/app/job-sites/b00ac9bf-073d-45a3-a121-2dc8e5f2bd4e/punch', '/app/bids', '/app', '/app/employees', '/app/live-hours', '/app/job-sites', `/app/job-sites/${SITE}`, '/app/time-entries', '/app/timesheets',
   '/app/inspections', '/app/materials', '/app/reports', '/app/analysis', '/app/chat', '/app/settings', '/app/profile'];
 const EMP = ['/me', '/me/time-entries', '/me/timesheets', '/me/calendar', '/me/job-sites', '/me/chat', '/me/materials', '/me/stats', '/me/profile', '/me/inspections'];
 const PLAN_TABS = ['Plan', 'Overview', 'By room', 'Daily report', 'Revisions', 'Review'];
