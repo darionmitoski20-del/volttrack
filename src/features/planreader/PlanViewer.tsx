@@ -444,7 +444,7 @@ export function PlanViewer({
             </span>
           </div>
           {pickId && sel.size > 0 && (
-            <Button size="sm" variant="success" loading={linkDevices.isPending} onClick={() => linkDevices.mutate({ uids: [...sel], breakerId: pickId }, { onSuccess: () => setSel(new Set()) })}>Put {sel.size} on breaker</Button>
+            <Button size="sm" variant="success" loading={linkDevices.isPending} onClick={() => linkDevices.mutate({ uids: [...sel], breakerId: pickId }, { onSuccess: () => { setSel(new Set()); setTool('pan'); } })}>Put {sel.size} on breaker</Button>
           )}
           <Link to={panelsUrl} className="inline-flex h-9 items-center rounded-lg bg-navy-900 px-3 text-sm font-semibold text-white hover:bg-navy-800">{pickId ? 'Done · back to panel' : 'Back to panel'}</Link>
         </div>
@@ -631,6 +631,34 @@ export function PlanViewer({
       </div>
 
       <aside className="max-h-[calc(100vh-200px)] overflow-auto rounded-xl border border-navy-100 bg-white p-3">
+        {pickId && panelFocus && (
+          <div className="mb-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-2.5">
+            <p className="text-sm font-semibold text-ink">Put all at once on {panelFocus.label}</p>
+            <p className="mb-1.5 text-xs text-ink-muted">This sheet. Or tap a room below, then “Put on breaker”.</p>
+            {names.map(([n, c]) => {
+              const uids = sheetItems.filter((i) => i.name === n && !i.existing).map((i) => i.uid);
+              const mine = uids.filter((u) => breakerOf.get(u)?.id === pickId).length;
+              if (!uids.length) return null;
+              return (
+                <div key={`pk-${n}`} className="flex items-center gap-2 py-1 text-sm">
+                  <span className="min-w-0 flex-1 truncate text-ink">{n}</span>
+                  <span className="tabular-nums text-xs text-ink-muted">{mine}/{uids.length}</span>
+                  {mine < uids.length ? (
+                    <button type="button" className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-semibold text-white" disabled={linkDevices.isPending}
+                      onClick={() => linkDevices.mutate({ uids: uids.filter((u) => breakerOf.get(u)?.id !== pickId), breakerId: pickId }, { onError: (err) => showToast('Could not save', errorMessage(err, 'Try again.')) })}>
+                      + All
+                    </button>
+                  ) : (
+                    <button type="button" className="rounded-md border border-navy-200 px-2 py-1 text-xs font-semibold" disabled={linkDevices.isPending}
+                      onClick={() => linkDevices.mutate({ uids, breakerId: null })}>
+                      Take off
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         <h3 className="mb-2 text-sm font-semibold text-ink">{sheet.number} · {sheet.discipline}</h3>
         {names.map(([n, c]) => (
           <label key={n} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
