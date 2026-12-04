@@ -11,6 +11,7 @@ import { formatDate, formatTime } from '@/lib/datetime';
 import type { PlanItem, PlanSheet } from '@/lib/database.types';
 import { useAddPlanItem, useDeletePlanItem, useMarkWork, usePlanDrawings, useAddDrawing, useDeleteDrawing, usePlanIssues, useAddIssue, useSetIssueStatus, useDeleteIssue, type PlanIssueRow, type WorkState } from '@/hooks/usePlans';
 import { usePunchLists } from '@/hooks/usePunch';
+import { queueKey } from '@/features/punch/place';
 import { CLASSES } from './engine';
 import { roomLabel, isCountable } from './labels';
 
@@ -78,6 +79,15 @@ export function PlanViewer({
   const punch = punchId ? punchQ.data?.find((p) => p.id === punchId) : undefined;
   const punchUrl = location.pathname.replace(/\/plans$/, '/punch');
   const [flash, setFlash] = useState<string | null>(null);
+  // Punch items the AI could not place: asked for one by one.
+  const [queue, setQueue] = useState<string[]>(() => {
+    if (!punchId) return [];
+    try { return JSON.parse(sessionStorage.getItem(queueKey(punchId)) ?? '[]') as string[]; } catch { return []; }
+  });
+  const saveQueue = (q: string[]) => {
+    setQueue(q);
+    try { if (punchId) { if (q.length) sessionStorage.setItem(queueKey(punchId), JSON.stringify(q)); else sessionStorage.removeItem(queueKey(punchId)); } } catch { /* ignore */ }
+  };
 
   const storageKey = `plan-sheet-${jobSiteId}`;
   const [sheetNo, setSheetNo] = useState<string>(() => {
@@ -307,7 +317,7 @@ export function PlanViewer({
     setIssueTip(null);
     if (tool === 'issue') {
       const [x, y] = toPlan(cx, cy);
-      setIssueNote('');
+      setIssueNote(punchId && queue.length ? queue[0]! : '');
       setIssueAt({ x, y });
       return;
     }
@@ -344,6 +354,7 @@ export function PlanViewer({
     if (!issueAt || !sheet) return;
     try {
       await addIssue.mutateAsync({ sheet: sheet.number, x: Math.round(issueAt.x), y: Math.round(issueAt.y), note: issueNote.trim() || null, punch_list_id: punch?.id ?? null });
+      if (punch && queue.length) saveQueue(queue.slice(1));
       setIssueAt(null);
     } catch (err) {
       showToast('Could not save the problem', errorMessage(err, 'Try again.'));
@@ -399,6 +410,13 @@ export function PlanViewer({
               {isOwner ? 'Pick the sheet, then tap the plan where each item is and type it in.' : 'Orange P = punch item. Tap one to mark it fixed.'}
               {' '}{(issuesQ.data ?? []).filter((x) => x.punch_list_id === punchId).length} items marked.
             </span>
+            {isOwner && queue.length > 0 && (
+              <span className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2">
+                <span className="text-xs font-bold uppercase tracking-wide text-orange-700">Next ({queue.length} left, AI could not find where):</span>
+                <b className="min-w-0 flex-1">{queue[0]}</b>
+                <button type="button" className="text-xs font-semibold text-ink-muted underline" onClick={() => saveQueue(queue.slice(1))}>Skip</button>
+              </span>
+            )}
           </div>
           <Link to={punchUrl} className="inline-flex h-9 items-center rounded-lg bg-navy-900 px-3 text-sm font-semibold text-white hover:bg-navy-800">Done · back to punch list</Link>
         </div>

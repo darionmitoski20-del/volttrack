@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ClipboardList, FileText, MapPin, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, FileText, MapPin, Plus, RotateCcw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { errorMessage } from '@/lib/supabase';
 import { formatDate, localDateKey } from '@/lib/datetime';
@@ -9,8 +9,9 @@ import { formatDate, localDateKey } from '@/lib/datetime';
 const day = (key: string) => formatDate(`${key}T12:00:00Z`, 'UTC');
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { useJobSite } from '@/hooks/useJobSites';
-import { usePlanIssues, useSetIssueStatus, useDeleteIssue, type PlanIssueRow } from '@/hooks/usePlans';
-import { punchFileUrl, useAddPunchList, useDeletePunchList, usePunchLists } from '@/hooks/usePunch';
+import { useCurrentPlan, usePlanIssues, useSetIssueStatus, useDeleteIssue, type PlanIssueRow } from '@/hooks/usePlans';
+import { punchFileUrl, useAddPunchItems, useAddPunchList, useDeletePunchList, useParsePunch, usePunchLists } from '@/hooks/usePunch';
+import { placePunch, queueKey, type PlacedPunch } from '@/features/punch/place';
 import type { PunchList } from '@/lib/database.types';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -94,6 +95,7 @@ function PunchCard({ list, items, base, isOwner, timezone }: { list: PunchList; 
   const delIssue = useDeleteIssue();
   const delList = useDeletePunchList();
   const [confirm, setConfirm] = useState(false);
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fixed = items.filter((i) => i.status === 'fixed').length;
   const pct = items.length ? Math.round((fixed / items.length) * 100) : 0;
@@ -133,6 +135,9 @@ function PunchCard({ list, items, base, isOwner, timezone }: { list: PunchList; 
               <Button size="sm" variant="secondary" icon={<FileText className="h-4 w-4" />} onClick={openFile}>
                 {list.file_name && list.file_name.length < 28 ? list.file_name : 'Open email / PDF'}
               </Button>
+            )}
+            {isOwner && (
+              <Button size="sm" variant="primary" icon={<Sparkles className="h-4 w-4" />} onClick={() => setReading(true)}>Read with AI</Button>
             )}
             {isOwner && (
               <Link
@@ -201,6 +206,7 @@ function PunchCard({ list, items, base, isOwner, timezone }: { list: PunchList; 
           </div>
         )}
       </CardBody>
+      {isOwner && reading && <AiPunchModal list={list} base={base} existing={items.length} onClose={() => setReading(false)} />}
       <ConfirmDialog
         open={confirm}
         title="Delete punch list?"
@@ -274,6 +280,127 @@ function AddPunchModal({ open, jobSiteId, timezone, onClose, onSaved }: { open: 
           <Button type="submit" variant="primary" loading={add.isPending}>Save and mark on plan</Button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+const FIT = {
+  device: { dot: 'bg-emerald-500', label: 'On the device' },
+  room: { dot: 'bg-amber-400', label: 'In the room' },
+  none: { dot: 'bg-slate-300', label: 'You place it' },
+} as const;
+
+/** AI reads the punch list and puts every item on the plan; the owner checks it and saves. */
+function AiPunchModal({ list, base, existing, onClose }: { list: PunchList; base: string; existing: number; onClose: () => void }) {
+  const navigate = useNavigate();
+  const plan = useCurrentPlan(list.job_site_id);
+  const parse = useParsePunch();
+  const save = useAddPunchItems(list.job_site_id);
+  const [text, setText] = useState('');
+  const [rows, setRows] = useState<(PlacedPunch & { on: boolean })[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const read = () => {
+    setError(null);
+    parse.mutate(
+      { punchId: list.id, text: text.trim() || undefined },
+      {
+        onSuccess: (ai) => {
+          if (!ai.length) return setError('AI found no electrical items in this punch list.');
+          const placed = placePunch(ai, plan.data?.sheets ?? [], plan.data?.items ?? []);
+          setRows(placed.map((p) => ({ ...p, on: true })));
+        },
+        onError: (e) => setError(errorMessage(e, 'AI could not read it.')),
+      },
+    );
+  };
+
+  const keep = (rows ?? []).filter((r) => r.on && r.text.trim());
+  const placed = keep.filter((r) => r.fit !== 'none' && r.sheet);
+  const later = keep.filter((r) => r.fit === 'none' || !r.sheet);
+
+  const confirm = () => {
+    setError(null);
+    save.mutate(
+      { punchId: list.id, items: placed.map((r) => ({ sheet: r.sheet!, x: r.x, y: r.y, note: r.text.trim() })) },
+      {
+        onSuccess: () => {
+          if (later.length) {
+            try { sessionStorage.setItem(queueKey(list.id), JSON.stringify(later.map((r) => r.text.trim()))); } catch { /* ignore */ }
+            navigate(`${base}/plans?punch=${list.id}`);
+          } else onClose();
+        },
+        onError: (e) => setError(errorMessage(e, 'Could not save.')),
+      },
+    );
+  };
+
+  return (
+    <Modal open onClose={onClose} title={`Read with AI · ${list.title}`} className="max-w-2xl">
+      {!rows ? (
+        <div className="space-y-4">
+          <p className="text-sm text-ink">
+            {list.file_path
+              ? <>AI reads <b>{list.file_name ?? 'the file'}</b>, finds the electrical items and puts each one on the plan by its room and device.</>
+              : 'This list has no file. Paste the punch list from the email below.'}
+          </p>
+          <FormField label={list.file_path ? 'Or paste the email text instead (optional)' : 'Punch list text'} htmlFor="ai-text">
+            <Textarea id="ai-text" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="1. Rm 214 – cover plate missing at receptacle…" />
+          </FormField>
+          {!plan.isLoading && !plan.data && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">This job site has no plan in Plan Reader yet, so items can not be placed by room. You will place them by hand.</p>
+          )}
+          {existing > 0 && <p className="text-xs text-ink-muted">This list already has {existing} items. The new ones are added to them.</p>}
+          {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" icon={<Sparkles className="h-4 w-4" />} loading={parse.isPending || plan.isLoading} disabled={!list.file_path && text.trim().length < 10} onClick={read}>
+              {parse.isPending ? 'Reading… (up to a minute)' : 'Read'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+            {(Object.keys(FIT) as (keyof typeof FIT)[]).map((k) => (
+              <span key={k} className="inline-flex items-center gap-1.5"><span className={cn('h-2.5 w-2.5 rounded-full', FIT[k].dot)} />{FIT[k].label} · {rows.filter((r) => r.fit === k).length}</span>
+            ))}
+          </div>
+          <ul className="max-h-[50vh] divide-y divide-navy-100 overflow-auto rounded-xl border border-navy-100">
+            {rows.map((r, n) => (
+              <li key={r.key} className={cn('flex gap-3 p-3', !r.on && 'opacity-50')}>
+                <input
+                  type="checkbox"
+                  aria-label={`Keep item ${n + 1}`}
+                  className="mt-2.5 h-4 w-4 shrink-0"
+                  checked={r.on}
+                  onChange={(e) => setRows((rs) => rs!.map((x) => (x.key === r.key ? { ...x, on: e.target.checked } : x)))}
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Input
+                    aria-label={`Item ${n + 1}`}
+                    value={r.text}
+                    onChange={(e) => setRows((rs) => rs!.map((x) => (x.key === r.key ? { ...x, text: e.target.value } : x)))}
+                  />
+                  <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                    <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', FIT[r.fit].dot)} />
+                    <span className="truncate">{r.where}</span>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-ink">
+            <b>{placed.length}</b> go on the plan now.
+            {later.length > 0 && <> <b>{later.length}</b> AI could not place: after saving, the plan opens and asks you for them one by one.</>}
+          </p>
+          {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setRows(null)}>Back</Button>
+            <Button variant="primary" loading={save.isPending} disabled={!keep.length} onClick={confirm}>Save {keep.length} items</Button>
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }

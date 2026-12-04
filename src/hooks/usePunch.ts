@@ -90,3 +90,42 @@ export async function punchFileUrl(path: string): Promise<string> {
   if (error) throw error;
   return data.signedUrl;
 }
+
+/** AI reads the punch list (its file, or pasted email text) and returns the items. */
+export function useParsePunch() {
+  const { companyId } = useCompanyContext();
+  return useMutation({
+    mutationFn: async ({ punchId, text }: { punchId: string; text?: string }) => {
+      const { data, error } = await supabase.functions.invoke('plan-ai', {
+        body: { action: 'parse_punch', company_id: companyId, punch_list_id: punchId, text: text ?? '' },
+      });
+      if (error) {
+        // the function's own message is in the response body
+        const ctx = (error as { context?: Response }).context;
+        const msg = ctx ? await ctx.json().then((j) => j?.error).catch(() => null) : null;
+        throw new Error(msg || error.message);
+      }
+      if (data?.error) throw new Error(data.error);
+      return (data?.items ?? []) as import('@/features/punch/place').AiPunchItem[];
+    },
+  });
+}
+
+/** Owner: save several punch items on the plan at once. */
+export function useAddPunchItems(jobSiteId: string) {
+  const { companyId, userId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ punchId, items }: { punchId: string; items: { sheet: string; x: number; y: number; note: string }[] }) => {
+      if (!items.length) return;
+      const { error } = await supabase.from('plan_issues').insert(
+        items.map((i) => ({
+          company_id: companyId, job_site_id: jobSiteId, punch_list_id: punchId, created_by: userId,
+          sheet: i.sheet, x: i.x, y: i.y, note: i.note,
+        })) as never,
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['plan-issues'] }),
+  });
+}

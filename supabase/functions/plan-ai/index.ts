@@ -99,6 +99,19 @@ Return ONLY a JSON object, no other text, with exactly these keys (null when the
   "walkthrough_at": "pre-bid meeting / walk-through date and time, ISO 8601 like due_at" }
 If only a date is given, use 17:00 local time for due_at and 09:00 for walkthrough_at. A year that is missing is the next such date after today.`;
 
+const PUNCH_PROMPT = `This is a PUNCH LIST (from a GC, architect or inspector) sent to an ELECTRICAL contractor in the US.
+List every item the electrical contractor must fix: power, lighting, low voltage / data / AV / security, fire alarm, panels,
+devices, cover plates, labels. Skip items that are clearly for other trades (paint, doors, ceilings, plumbing, HVAC, flooring);
+when you are not sure, include it. Return ONLY this JSON object, no other text:
+{ "items": [ {
+  "text": "the item, short, as written (keep the room number in it)",
+  "room": "room number or name exactly as written (e.g. \"214\", \"B105\", \"GYM\", \"CORRIDOR C2\"), or null",
+  "floor": "floor / level as a number if said (\"2\"), or null",
+  "device": one of "receptacle", "gfci", "data", "switch", "light", "exit", "emergency", "fire_alarm", "panel", "other", or null,
+  "discipline": one of "power", "lighting", "low_voltage", "fire_alarm", "other"
+} ] }
+Keep the order of the list. One entry per item; split a line that names several rooms into one item per room.`;
+
 const QA_PROMPT = `Answer the question about the attached electrical drawing set for an electrical contractor.
 Be specific and short. Mention sheet numbers and rooms. If the drawings do not say, say so.
 Answer in the same language as the question.`;
@@ -225,6 +238,34 @@ function toBase64(buf: ArrayBuffer): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+
+/** The punch list file as something the AI can read: a PDF, an image or text. A saved email (.eml) gives its PDF attachment or its text. */
+async function punchContent(blob: Blob, name: string, type: string): Promise<{ kind: 'pdf' | 'image' | 'text'; data: string; mime: string } | { error: string }> {
+  const lower = name.toLowerCase();
+  const buf = await blob.arrayBuffer();
+  if (type === 'application/pdf' || lower.endsWith('.pdf')) return { kind: 'pdf', data: toBase64(buf), mime: 'application/pdf' };
+  if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/.test(lower)) {
+    const mime = type.startsWith('image/') ? type : lower.endsWith('.png') ? 'image/png' : lower.endsWith('.webp') ? 'image/webp' : lower.endsWith('.gif') ? 'image/gif' : 'image/jpeg';
+    return { kind: 'image', data: toBase64(buf), mime };
+  }
+  if (lower.endsWith('.msg')) return { error: 'Outlook .msg files can not be read. Save the email as PDF (Print → Save as PDF) or attach the PDF from it.' };
+  if (/\.(docx?|xlsx?)$/.test(lower)) return { error: 'Word / Excel files can not be read here. Save it as PDF and upload that.' };
+  const raw = new TextDecoder().decode(buf);
+  if (lower.endsWith('.eml') || /^(received|from|subject|mime-version):/im.test(raw.slice(0, 2000))) {
+    // a PDF attachment in the email wins
+    const pdf = raw.match(/content-type:\s*application\/pdf[\s\S]*?\r?\n\r?\n([A-Za-z0-9+\/=\r\n]{200,})/i);
+    if (pdf) return { kind: 'pdf', data: pdf[1].replace(/\s+/g, ''), mime: 'application/pdf' };
+    const img = raw.match(/content-type:\s*(image\/(?:png|jpe?g))[\s\S]*?\r?\n\r?\n([A-Za-z0-9+\/=\r\n]{2000,})/i);
+    const plain = raw.match(/content-type:\s*text\/plain[^\n]*\n(?:[^\n]+\n)*?\r?\n([\s\S]*?)(?:\r?\n--[^\n]+|$)/i);
+    let text = plain ? plain[1] : raw;
+    if (/content-transfer-encoding:\s*base64/i.test(plain?.[0] ?? '')) { try { text = atob(text.replace(/\s+/g, '')); } catch { /* keep */ } }
+    text = text.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/<[^>]+>/g, ' ');
+    if (text.trim().length < 40 && img) return { kind: 'image', data: img[2].replace(/\s+/g, ''), mime: img[1] };
+    return { kind: 'text', data: text.slice(0, 60000), mime: 'text/plain' };
+  }
+  return { kind: 'text', data: raw.slice(0, 60000), mime: 'text/plain' };
 }
 
 // ---- handler ------------------------------------------------------------------------
@@ -471,6 +512,54 @@ Deno.serve(async (req) => {
         answer = await claude([{ type: 'text', text: prompt }], 1500);
       }
       return json({ invite: parseJson(answer) });
+    }
+
+    // ---------------------------------------------------------------- punch list file / text -> items
+    if (action === 'parse_punch') {
+      if (!isOwner) return json({ error: 'Only the owner can read punch lists with AI' }, 403);
+      const { data: pl } = await admin.from('punch_lists').select('id, company_id, file_path, file_name, file_type').eq('id', body.punch_list_id).maybeSingle();
+      if (!pl || pl.company_id !== company_id) return json({ error: 'Punch list not found' }, 404);
+      const pasted = String(body.text ?? '').trim();
+      let src: { kind: 'pdf' | 'image' | 'text'; data: string; mime: string };
+      if (pasted.length >= 10) src = { kind: 'text', data: pasted.slice(0, 60000), mime: 'text/plain' };
+      else {
+        if (!pl.file_path) return json({ error: 'This punch list has no file. Paste the email text instead.' }, 400);
+        const { data: blob, error: dlErr } = await admin.storage.from('plans').download(pl.file_path);
+        if (dlErr || !blob) return json({ error: 'Could not open the punch list file' }, 500);
+        if (blob.size > MAX_PDF) return json({ error: 'The file is too big for AI (32 MB max)' }, 400);
+        const c = await punchContent(blob, pl.file_name ?? '', pl.file_type ?? '');
+        if ('error' in c) return json({ error: c.error }, 400);
+        src = c;
+      }
+      let answer = '';
+      if (PROVIDER === 'openai') {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = [];
+        if (src.kind === 'pdf') content.push({ type: 'input_file', filename: pl.file_name || 'punch.pdf', file_data: `data:application/pdf;base64,${src.data}` });
+        else if (src.kind === 'image') content.push({ type: 'input_image', image_url: `data:${src.mime};base64,${src.data}`, detail: 'high' });
+        else content.push({ type: 'input_text', text: `PUNCH LIST:\n${src.data}` });
+        content.push({ type: 'input_text', text: PUNCH_PROMPT });
+        const job = await openaiStart(content, true);
+        for (let i = 0; i < 45; i++) {
+          await new Promise((r) => setTimeout(r, 3000));
+          const out = await openaiGet(job.id);
+          if (out.status === 'completed' || out.status === 'incomplete') { answer = openaiText(out); break; }
+          if (['failed', 'cancelled'].includes(out.status)) throw new Error(out.error?.message ?? out.status);
+        }
+        if (!answer) return json({ error: 'AI took too long, try again' }, 504);
+      } else {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = src.kind === 'pdf'
+          ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: src.data } }]
+          : src.kind === 'image'
+            ? [{ type: 'image', source: { type: 'base64', media_type: src.mime, data: src.data } }]
+            : [{ type: 'text', text: `PUNCH LIST:\n${src.data}` }];
+        content.push({ type: 'text', text: PUNCH_PROMPT });
+        answer = await claude(content, 16000);
+      }
+      // deno-lint-ignore no-explicit-any
+      const parsed = parseJson(answer) as any;
+      return json({ items: Array.isArray(parsed?.items) ? parsed.items : [] });
     }
 
     // ---------------------------------------------------------------- legend / schedule images
