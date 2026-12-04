@@ -390,6 +390,47 @@ export interface PunchList {
   created_at: string;
 }
 
+export interface Panel {
+  id: string;
+  company_id: string;
+  job_site_id: string;
+  name: string;
+  system: string;
+  spaces: number;
+  main: string | null;
+  brand: string | null;
+  location: string | null;
+  source: 'manual' | 'plan';
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface PanelBreaker {
+  id: string;
+  company_id: string;
+  panel_id: string;
+  n: number;
+  poles: number;
+  amps: number;
+  type: string;
+  description: string | null;
+  room: string | null;
+  brand: string | null;
+  model: string | null;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+export interface PanelLink {
+  id: string;
+  company_id: string;
+  job_site_id: string;
+  breaker_id: string;
+  item_uid: string;
+  created_by: string | null;
+  created_at: string;
+}
+
 export interface PlanAiPage {
   id: string;
   company_id: string;
@@ -518,6 +559,9 @@ export interface Database {
       plan_drawings: TableDef<PlanDrawing>;
       plan_issues: TableDef<PlanIssue>;
       punch_lists: TableDef<PunchList>;
+      panels: TableDef<Panel>;
+      panel_breakers: TableDef<PanelBreaker>;
+      panel_links: TableDef<PanelLink>;
       plan_ai_pages: TableDef<PlanAiPage>;
       plan_ai_questions: TableDef<PlanAiQuestion>;
       company_billing: TableDef<CompanyBilling>;

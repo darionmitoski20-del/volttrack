@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, MapPin, Plus, List, Map as MapIcon, ExternalLink, ScanLine, ClipboardList } from 'lucide-react';
+import { Clock, MapPin, Plus, List, Map as MapIcon, ExternalLink, ScanLine, ClipboardList, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDuration } from '@/lib/datetime';
 import type { JobSite } from '@/lib/database.types';
@@ -102,15 +102,21 @@ export function EmployeeJobSitesPage() {
                   </div>
                   {s.address && <p className="mt-3 text-sm text-ink-muted">{s.address}</p>}
                   {s.description && <p className="mt-1 text-xs text-ink-subtle">{s.description}</p>}
-                  <div className="mt-3 flex items-center gap-1.5 border-t border-navy-50 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-navy-50 pt-3">
                     <Clock className="h-3.5 w-3.5 text-ink-subtle" />
                     <span className="text-xs font-semibold tabular-nums text-ink">
                       {formatDuration(hoursBySite.data?.get(s.id) ?? 0)}
                     </span>
                     <span className="text-xs text-ink-subtle">worked here</span>
                     <Link
-                      to={`/me/job-sites/${s.id}/punch`}
+                      to={`/me/job-sites/${s.id}/panels`}
                       className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-navy-200 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-navy-50"
+                    >
+                      <Zap className="h-3.5 w-3.5" /> Panels
+                    </Link>
+                    <Link
+                      to={`/me/job-sites/${s.id}/punch`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-navy-50"
                     >
                       <ClipboardList className="h-3.5 w-3.5" /> Punch
                     </Link>

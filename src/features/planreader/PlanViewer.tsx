@@ -11,6 +11,7 @@ import { formatDate, formatTime } from '@/lib/datetime';
 import type { PlanItem, PlanSheet } from '@/lib/database.types';
 import { useAddPlanItem, useDeletePlanItem, useMarkWork, usePlanDrawings, useAddDrawing, useDeleteDrawing, usePlanIssues, useAddIssue, useSetIssueStatus, useDeleteIssue, type PlanIssueRow, type WorkState } from '@/hooks/usePlans';
 import { usePunchLists } from '@/hooks/usePunch';
+import { circuitLabel, useLinkDevices, usePanelLinks, usePanels } from '@/hooks/usePanels';
 import { queueKey } from '@/features/punch/place';
 import { CLASSES } from './engine';
 import { roomLabel, isCountable } from './labels';
@@ -79,6 +80,22 @@ export function PlanViewer({
   const punch = punchId ? punchQ.data?.find((p) => p.id === punchId) : undefined;
   const punchUrl = location.pathname.replace(/\/plans$/, '/punch');
   const [flash, setFlash] = useState<string | null>(null);
+  // Panels: ?pick=<breaker id> ties devices to a breaker; ?circuit=<breaker id> shows its devices.
+  const pickId = params.get('pick');
+  const circuitId = params.get('circuit');
+  const panelsQ = usePanels(jobSiteId);
+  const linksQ = usePanelLinks(jobSiteId);
+  const linkDevices = useLinkDevices(jobSiteId);
+  const breakers = useMemo(() => (panelsQ.data ?? []).flatMap((p) => p.breakers.map((b) => ({ ...b, panel: p.name, label: `${p.name}-${circuitLabel(b)}` }))), [panelsQ.data]);
+  const breakerOf = useMemo(() => {
+    const byId = new Map(breakers.map((b) => [b.id, b]));
+    const m = new Map<string, (typeof breakers)[number]>();
+    for (const l of linksQ.data ?? []) { const b = byId.get(l.breaker_id); if (b) m.set(l.item_uid, b); }
+    return m;
+  }, [breakers, linksQ.data]);
+  const panelFocus = breakers.find((b) => b.id === (pickId ?? circuitId));
+  const panelUids = useMemo(() => new Set([...breakerOf.entries()].filter(([, b]) => b.id === (pickId ?? circuitId)).map(([u]) => u)), [breakerOf, pickId, circuitId]);
+  const panelsUrl = `${location.pathname.replace(/\/plans$/, '/panels')}${panelFocus ? `?panel=${panelFocus.panel_id}&n=${panelFocus.n}` : ''}`;
   // Punch items the AI could not place: asked for one by one.
   const [queue, setQueue] = useState<string[]>(() => {
     if (!punchId) return [];
@@ -153,6 +170,16 @@ export function PlanViewer({
     const t = setTimeout(() => document.getElementById('issue-note')?.focus(), 80);
     return () => clearTimeout(t);
   }, [issueAt]);
+
+  // ?circuit=: open the sheet with most of its devices and center on them.
+  useEffect(() => {
+    if (!circuitId || !panelUids.size) return;
+    const mine = items.filter((i) => panelUids.has(i.uid));
+    const count = new Map<string, number>();
+    for (const i of mine) count.set(i.sheet, (count.get(i.sheet) ?? 0) + 1);
+    const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (best) setSheetNo(best);
+  }, [circuitId, panelUids.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Open the sheet of ?issue= and center on it.
   const focusIssue = focusId ? (issuesQ.data ?? []).find((x) => x.id === focusId) : undefined;
@@ -329,6 +356,11 @@ export function PlanViewer({
       return;
     }
     if (!item) return setTip(null);
+    if (pickId && panelFocus && tool !== 'select') {
+      const on = breakerOf.get(item.uid)?.id === pickId;
+      linkDevices.mutate({ uids: [item.uid], breakerId: on ? null : pickId }, { onError: (err) => showToast('Could not save', errorMessage(err, 'Try again.')) });
+      return;
+    }
     if (tool === 'select' && isCountable(item)) {
       setSel((prev) => {
         const n = new Set(prev);
@@ -402,6 +434,21 @@ export function PlanViewer({
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_300px]">
+      {panelFocus && (pickId || circuitId) && (
+        <div className={`flex flex-wrap items-center gap-3 rounded-xl border-2 px-4 py-3 lg:col-span-2 ${pickId ? 'border-emerald-400 bg-emerald-50' : 'border-orange-300 bg-orange-50'}`}>
+          <div className="min-w-0 flex-1 text-sm text-ink">
+            <b>{pickId ? 'Pick on plan' : 'On the plan'} · {panelFocus.panel} breaker {circuitLabel(panelFocus)}</b>{panelFocus.description ? ` · ${panelFocus.description}` : ''}
+            <span className="block text-ink-muted">
+              {pickId ? 'Tap every device this breaker feeds (tap again to take it off). With Select you can box a whole room, then “Put on breaker”.' : 'Its devices are circled.'}
+              {' '}{panelUids.size} devices{pickId ? ' picked' : ''} in all sheets.
+            </span>
+          </div>
+          {pickId && sel.size > 0 && (
+            <Button size="sm" variant="success" loading={linkDevices.isPending} onClick={() => linkDevices.mutate({ uids: [...sel], breakerId: pickId }, { onSuccess: () => setSel(new Set()) })}>Put {sel.size} on breaker</Button>
+          )}
+          <Link to={panelsUrl} className="inline-flex h-9 items-center rounded-lg bg-navy-900 px-3 text-sm font-semibold text-white hover:bg-navy-800">{pickId ? 'Done · back to panel' : 'Back to panel'}</Link>
+        </div>
+      )}
       {punchId && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-3 lg:col-span-2">
           <div className="min-w-0 flex-1 text-sm text-ink">
@@ -502,6 +549,9 @@ export function PlanViewer({
                   <text x={x.x} y={x.y} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.9} fontWeight={800} fill={x.status === 'fixed' ? DONE : x.punch_list_id ? PUNCH : ISSUE} style={{ pointerEvents: 'none' }}>{x.status === 'fixed' ? '✓' : x.punch_list_id ? 'P' : '!'}</text>
                   <circle data-issue={x.id} cx={x.x} cy={x.y} r={Math.max(r * 2.2, 18 / view.s)} fill="transparent" style={{ cursor: 'pointer' }} />
                 </g>
+              ))}
+              {panelUids.size > 0 && sheetItems.filter((i) => panelUids.has(i.uid)).map((i) => (
+                <circle key={`pl-${i.id}`} cx={i.x} cy={i.y} r={r * 2} fill={pickId ? '#16a34a' : '#ea580c'} fillOpacity={0.22} stroke={pickId ? '#16a34a' : '#ea580c'} strokeWidth={4} style={{ pointerEvents: 'none' }} />
               ))}
               {issueAt && <circle cx={issueAt.x} cy={issueAt.y} r={r * 1.9} fill={punch ? PUNCH : ISSUE} fillOpacity={0.18} stroke={punch ? PUNCH : ISSUE} strokeWidth={4} strokeDasharray="6 4" />}
             </svg>
@@ -666,6 +716,25 @@ export function PlanViewer({
               </p>
             );
           })()}
+          {!tip.item.existing && breakers.length > 0 && (
+            <div className="mt-2 border-t border-white/15 pt-2">
+              <label htmlFor="tip-brk" className="text-xs text-white/70">Breaker</label>
+              <select
+                id="tip-brk"
+                className="mt-0.5 w-full rounded-md bg-white/10 px-2 py-1.5 text-sm text-white"
+                value={breakerOf.get(tip.item.uid)?.id ?? ''}
+                onChange={(e) => linkDevices.mutate({ uids: [tip.item.uid], breakerId: e.target.value || null }, { onError: (err) => showToast('Could not save', errorMessage(err, 'Try again.')) })}
+              >
+                <option value="" className="text-ink">— none —</option>
+                {breakers.filter((b) => b.type !== 'Space').map((b) => (
+                  <option key={b.id} value={b.id} className="text-ink">{b.label}{b.description ? ` · ${b.description}` : ''}{b.room ? ` · ${b.room}` : ''}</option>
+                ))}
+              </select>
+              {breakerOf.get(tip.item.uid) && (
+                <Link to={`${location.pathname.replace(/\/plans$/, '/panels')}?panel=${breakerOf.get(tip.item.uid)!.panel_id}&n=${breakerOf.get(tip.item.uid)!.n}`} className="mt-1 inline-block text-xs underline">Open {breakerOf.get(tip.item.uid)!.label} on the panel</Link>
+              )}
+            </div>
+          )}
           <div className="mt-2 flex gap-2">
             <button type="button" className="text-xs underline" onClick={() => setTip(null)}>Close</button>
             {isOwner && (

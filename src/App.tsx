@@ -20,6 +20,7 @@ import { MaterialsPage } from '@/pages/owner/MaterialsPage';
 import { InspectionsPage } from '@/pages/shared/InspectionsPage';
 import { BidsPage } from '@/pages/owner/BidsPage';
 import { PunchListPage } from '@/pages/shared/PunchListPage';
+import { PanelsPage } from '@/pages/shared/PanelsPage';
 import { BidDetailPage } from '@/pages/owner/BidDetailPage';
 import { ReportsPage } from '@/pages/owner/ReportsPage';
 import { SettingsPage } from '@/pages/owner/SettingsPage';
@@ -76,7 +77,7 @@ const router = createBrowserRouter([
                   { path: 'employees/:id', element: <EmployeeDetailPage /> },
                   { path: 'job-sites', element: <JobSitesPage /> },
                   { path: 'job-sites/:id', element: <JobSiteDetailPage /> },
-                  { path: 'job-sites/:id/plans', element: <PlanReaderPage /> }, { path: 'job-sites/:id/punch', element: <PunchListPage /> },
+                  { path: 'job-sites/:id/plans', element: <PlanReaderPage /> }, { path: 'job-sites/:id/punch', element: <PunchListPage /> }, { path: 'job-sites/:id/panels', element: <PanelsPage /> },
                   { path: 'bids', element: <BidsPage /> },
                   { path: 'bids/:id', element: <BidDetailPage /> },
                   { path: 'bids/:id/plans', element: <PlanReaderPage /> },
@@ -108,7 +109,7 @@ const router = createBrowserRouter([
                   { path: 'timesheets', element: <MyTimesheetsPage /> },
                   { path: 'calendar', element: <CalendarPage /> },
                   { path: 'job-sites', element: <EmployeeJobSitesPage /> },
-                  { path: 'job-sites/:id/plans', element: <PlanReaderPage /> }, { path: 'job-sites/:id/punch', element: <PunchListPage /> },
+                  { path: 'job-sites/:id/plans', element: <PlanReaderPage /> }, { path: 'job-sites/:id/punch', element: <PunchListPage /> }, { path: 'job-sites/:id/panels', element: <PanelsPage /> },
                   { path: 'chat', element: <ChatPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <EmployeeMaterialsPage /> },
