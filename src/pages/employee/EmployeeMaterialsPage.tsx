@@ -8,11 +8,14 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/states';
 import { AddMaterialModal } from '@/components/forms/AddMaterialModal';
+import { ScanReceiptModal } from '@/components/forms/ScanReceiptModal';
+import { Receipt } from 'lucide-react';
 import { ImageLightbox } from '@/components/chat/ImageLightbox';
 
 export function EmployeeMaterialsPage() {
   const { timezone, userId } = useCompanyContext();
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxSrc, setLightboxSrc] = useState('');
   const materials = useMaterials();
@@ -39,15 +42,20 @@ export function EmployeeMaterialsPage() {
         title="Materials"
         subtitle="Track supplies you've purchased for job sites."
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Plus className="h-4 w-4" />}
-            onClick={() => setAddModalOpen(true)}
-            className="lg:inline-flex hidden"
-          >
-            Add Material
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" icon={<Receipt className="h-4 w-4" />} onClick={() => setScanOpen(true)}>
+              Scan receipt
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={() => setAddModalOpen(true)}
+              className="lg:inline-flex hidden"
+            >
+              Add Material
+            </Button>
+          </div>
         }
       />
 
@@ -141,6 +149,8 @@ export function EmployeeMaterialsPage() {
       )}
 
       <AddMaterialModal open={addModalOpen} onClose={() => setAddModalOpen(false)} />
+
+      <ScanReceiptModal open={scanOpen} onClose={() => setScanOpen(false)} />
 
       {lightboxOpen && (
         <ImageLightbox

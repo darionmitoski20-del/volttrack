@@ -180,3 +180,67 @@ export function useMaterialCostsByEmployee(startDate?: string, endDate?: string)
     },
   });
 }
+
+export interface ReceiptItem {
+  name?: string; sku?: string | null; quantity?: number | null; unit?: string | null;
+  unit_price?: number | null; line_total?: number | null; category?: string | null;
+}
+export interface ReceiptRead {
+  store?: string | null; date?: string | null; receipt_no?: string | null;
+  subtotal?: number | null; tax?: number | null; total?: number | null; items: ReceiptItem[];
+}
+
+/** AI reads a receipt photo / PDF (base64) and returns its lines. */
+export function useParseReceipt() {
+  const { companyId } = useCompanyContext();
+  return useMutation({
+    mutationFn: async ({ data: b64, mime }: { data: string; mime: string }): Promise<ReceiptRead> => {
+      const { data, error } = await supabase.functions.invoke('plan-ai', {
+        body: { action: 'parse_receipt', company_id: companyId, data: b64, mime },
+      });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        const msg = ctx ? await ctx.json().then((j) => j?.error).catch(() => null) : null;
+        throw new Error(msg || error.message);
+      }
+      if (data?.error) throw new Error(data.error);
+      return data.receipt as ReceiptRead;
+    },
+  });
+}
+
+/** Saves several materials at once (lines of one receipt). Missing categories are created. */
+export function useAddMaterialsBulk() {
+  const { companyId, userId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ jobSiteId, receiptUrl, note, rows }: {
+      jobSiteId: string; receiptUrl: string | null; note: string;
+      rows: { name: string; categoryName: string; quantity: number; unit: string; price: number | null }[];
+    }) => {
+      if (!rows.length) return;
+      const cats = [...new Set(rows.map((r) => r.categoryName))];
+      await supabase.from('material_categories').upsert(cats.map((name) => ({ company_id: companyId, name })) as never, { onConflict: 'company_id,name', ignoreDuplicates: true });
+      const now = new Date().toISOString();
+      const { error } = await supabase.from('materials').insert(rows.map((r) => ({
+        company_id: companyId, job_site_id: jobSiteId, added_by: userId,
+        category_name: r.categoryName, name: r.name, description: note || null,
+        quantity: r.quantity, unit: r.unit, price: r.price && r.price > 0 ? r.price : null,
+        photo_url: null, receipt_url: receiptUrl, clock_in: now,
+      })) as never);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['materials'] });
+      void qc.invalidateQueries({ queryKey: ['material-categories'] });
+    },
+  });
+}
+
+/** Was a receipt with this number already saved (any job site)? */
+export async function receiptAlreadySaved(companyId: string, receiptNo: string): Promise<number> {
+  if (!receiptNo.trim()) return 0;
+  const { count } = await supabase.from('materials').select('id', { count: 'exact', head: true })
+    .eq('company_id', companyId).ilike('description', `%#${receiptNo.trim()}%`);
+  return count ?? 0;
+}

@@ -6,6 +6,7 @@
 //   action "poll"      (member) : checks the background job and saves the finished report
 //   action "ask"       (member) : asks a question about the plan (background)
 //   action "poll_ask"  (member) : checks a question and saves the answer
+//   action "parse_receipt" (member): reads a store receipt photo / PDF into material lines
 //   no action, images  (owner)  : reads legend / schedule page images (returns JSON)
 //
 // Deploy via the Supabase Dashboard: Edge Functions -> plan-ai -> Code -> paste -> Deploy.
@@ -120,6 +121,18 @@ when you are not sure, include it. Return ONLY this JSON object, no other text:
   "discipline": one of "power", "lighting", "low_voltage", "fire_alarm", "other"
 } ] }
 Keep the order of the list. One entry per item; split a line that names several rooms into one item per room.`;
+
+const RECEIPT_PROMPT = `This is a store receipt or invoice (Home Depot, Lowe's, an electrical supply house, etc.) for materials bought by an
+ELECTRICAL contractor in the US. Read every purchased line. Return ONLY this JSON object, no other text (null when not on the receipt; never invent):
+{ "store": "store name and city/number if shown", "date": "YYYY-MM-DD", "receipt_no": "receipt / invoice / order number",
+  "subtotal": 0, "tax": 0, "total": 0,
+  "items": [ { "name": "clear product name: expand store abbreviations when sure (e.g. \"12-2 MC ALUM 250'\" -> \"MC cable 12/2 aluminum, 250 ft coil\")",
+               "sku": "item / SKU / model number or null", "quantity": 1, "unit": one of "pcs", "ft", "box", "roll", "pack", "set",
+               "unit_price": 0, "line_total": 0,
+               "category": one of "Wire & cable", "Conduit", "Fittings", "Boxes", "Devices", "Lighting", "Breakers & panels", "Fasteners & supports", "Tools", "Other" } ] }
+Rules: quantity = how many were bought (a coil or a box is 1 unless several); unit_price = price of one after any discount on that line;
+a separate discount / coupon line is applied to the item above it, not listed as an item. Skip bag fees, card info, totals and return-policy text.
+Numbers are plain numbers (no $).`;
 
 const QA_PROMPT = `Answer the question about the attached electrical drawing set for an electrical contractor.
 Be specific and short. Mention sheet numbers and rooms. If the drawings do not say, say so.
@@ -524,6 +537,41 @@ Deno.serve(async (req) => {
     }
 
     // ---------------------------------------------------------------- punch list file / text -> items
+    // ---------------------------------------------------------------- receipt photo -> material lines (any member)
+    if (action === 'parse_receipt') {
+      const data = String(body.data ?? '');
+      const mime = String(body.mime ?? 'image/jpeg');
+      if (data.length < 100) return json({ error: 'No receipt image' }, 400);
+      if (data.length > 14_000_000) return json({ error: 'The receipt file is too big (10 MB max)' }, 400);
+      const isPdf = mime === 'application/pdf';
+      if (!isPdf && !/^image\/(png|jpe?g|webp|gif)$/.test(mime)) return json({ error: 'Use a photo (JPG, PNG) or a PDF of the receipt' }, 400);
+      let answer = '';
+      if (PROVIDER === 'openai') {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = [isPdf
+          ? { type: 'input_file', filename: 'receipt.pdf', file_data: `data:application/pdf;base64,${data}` }
+          : { type: 'input_image', image_url: `data:${mime};base64,${data}`, detail: 'high' }];
+        content.push({ type: 'input_text', text: RECEIPT_PROMPT });
+        const job = await openaiStart(content, true, Deno.env.get('RECEIPT_MODEL') || undefined);
+        for (let i = 0; i < 40; i++) {
+          await new Promise((r) => setTimeout(r, 2500));
+          const out = await openaiGet(job.id);
+          if (out.status === 'completed' || out.status === 'incomplete') { answer = openaiText(out); break; }
+          if (['failed', 'cancelled'].includes(out.status)) throw new Error(out.error?.message ?? out.status);
+        }
+        if (!answer) return json({ error: 'AI took too long, try again' }, 504);
+      } else {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = [isPdf
+          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } }
+          : { type: 'image', source: { type: 'base64', media_type: mime, data } }];
+        content.push({ type: 'text', text: RECEIPT_PROMPT });
+        answer = await claude(content, 8000);
+      }
+      const r = parseJson(answer) as Record<string, unknown>;
+      return json({ receipt: { ...r, items: Array.isArray(r.items) ? r.items : [] } });
+    }
+
     if (action === 'parse_punch') {
       if (!isOwner) return json({ error: 'Only the owner can read punch lists with AI' }, 403);
       const { data: pl } = await admin.from('punch_lists').select('id, company_id, file_path, file_name, file_type').eq('id', body.punch_list_id).maybeSingle();

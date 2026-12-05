@@ -239,6 +239,8 @@ export function AddMaterialModal({
           <FormField label="Unit">
             <Select value={unit} onChange={(e) => setUnit(e.target.value)}>
               <option value="pcs">pcs</option>
+              <option value="ft">ft</option>
+              <option value="roll">roll</option>
               <option value="kg">kg</option>
               <option value="l">l</option>
               <option value="m">m</option>
