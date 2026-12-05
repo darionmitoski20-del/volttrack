@@ -66,6 +66,7 @@ export interface Company {
   auto_submit_hour: number | null;
   logo_url: string | null;
   ot_multiplier: number;
+  mount_standards?: Record<string, string> | null;
   overtime_alert_hours: number;
   created_at: string;
   updated_at: string;

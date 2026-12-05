@@ -144,12 +144,14 @@ export interface AiTrade {
   equipment?: { tag?: string; description?: string; location?: string; power?: string }[];
   notes?: string[];
 }
+export interface AiInstall { symbol?: string; device?: string; category?: string; count?: number | null; mount_height?: string | null; spec?: string; source?: string }
+
 export interface AiReport {
   model?: string;
   project?: { name?: string; address?: string; owner?: string; architect?: string; engineer?: string; issue_date?: string } | string;
   scope?: string;
   sheets?: { number?: string; title?: string; discipline?: string }[];
-  electrical?: { floors?: AiFloor[]; lighting?: AiLight[]; panels?: AiPanelFull[]; materials?: AiMaterial[]; demolition?: string[] };
+  electrical?: { floors?: AiFloor[]; lighting?: AiLight[]; panels?: AiPanelFull[]; materials?: AiMaterial[]; demolition?: string[]; install?: AiInstall[]; general_notes?: string[] };
   fire_alarm?: { summary?: string; floors?: { name?: string; devices?: AiCount[] }[]; devices?: AiCount[]; notes?: string[] };
   other_trades?: AiTrade[];
   risks?: string[];

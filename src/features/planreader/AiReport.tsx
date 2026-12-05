@@ -7,6 +7,7 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select, Textarea } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
+import { InstallTable } from './InstallTable';
 import { AI_MODELS, askAi, openPdf, pollAiReport, pollAsk, startAiReport, type AiCount, type AiReport, type AiTrade } from './ai';
 
 interface ReportRow { status: string; error: string | null; result: AiReport; updated_at: string }
@@ -210,6 +211,8 @@ function shape(r: AiReport) {
     lighting: el.lighting ?? r.lighting ?? [],
     panels: el.panels ?? r.panels ?? [],
     materials: el.materials ?? r.materials ?? [],
+    install: el.install ?? [],
+    generalNotes: el.general_notes ?? [],
     demolition: el.demolition ?? r.demolition ?? [],
     fa,
     faFloors,
@@ -288,7 +291,7 @@ function ReportView({ r, isOwner, onRerun, rerunning, picker }: { r: AiReport; i
 
         {tabs.length > 1 && <Pills value={tab} options={tabs} onChange={setTab} />}
 
-        {tab === 'Electrical' && <ElectricalView d={d} r={r} />}
+        {tab === 'Electrical' && <ElectricalView d={d} r={r} isOwner={isOwner} />}
         {tab === 'Fire Alarm' && d.fa && <FireAlarmView fa={d.fa} floors={d.faFloors} />}
         {trade && <TradeView t={trade} />}
 
@@ -313,7 +316,7 @@ function Scope({ text }: { text: string }) {
   );
 }
 
-function ElectricalView({ d, r }: { d: ReturnType<typeof shape>; r: AiReport }) {
+function ElectricalView({ d, r, isOwner }: { d: ReturnType<typeof shape>; r: AiReport; isOwner: boolean }) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const [floorIdx, setFloorIdx] = useState(0);
@@ -392,6 +395,16 @@ function ElectricalView({ d, r }: { d: ReturnType<typeof shape>; r: AiReport }) 
             </Section>
           )}
         </>
+      )}
+
+      {d.install.length > 0 ? (
+        <Section title="What to install — heights & specs" count={d.install.length} defaultOpen>
+          <InstallTable items={d.install} notes={d.generalNotes} isOwner={isOwner} projectName={typeof r.project === 'string' ? r.project : r.project?.name ?? ''} />
+        </Section>
+      ) : d.floors.length > 0 && (
+        <p className="rounded-xl bg-navy-50/60 px-4 py-3 text-sm text-ink-muted">
+          Mounting heights from the legend are in new readings. {isOwner ? 'Tap “Read again” to get the table of what to install with heights.' : 'Ask the owner to read the plan again.'}
+        </p>
       )}
 
       {d.lighting.length > 0 && (

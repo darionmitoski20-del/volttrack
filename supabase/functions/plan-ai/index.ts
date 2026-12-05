@@ -62,7 +62,12 @@ other trades (mechanical, plumbing, etc.) are listed separately. Return ONLY a J
                   "circuits": [ { "ckt": "", "description": "", "breaker": "", "wire": "" } ] } ],
     "materials": [ { "category": "Boxes | Plates | Devices | Fixtures | Wire | Conduit | Fittings | Breakers & panels | Supports | Other",
                      "item": "", "quantity": 0, "unit": "ea | ft", "basis": "short" } ],
-    "demolition": [ "short" ]
+    "demolition": [ "short" ],
+    "install": [ { "symbol": "tag as drawn in the legend, e.g. GFI, S3, OS, A", "device": "short name, e.g. Duplex receptacle 20A TR",
+                   "category": "Lighting | Switches & controls | Receptacles | Data & low voltage | Equipment & connections | Other",
+                   "count": 0, "mount_height": "e.g. 18\" AFF, 48\" AFF to top of box, Ceiling; null when the drawings do not say",
+                   "spec": "short: amps, TR/WR/GFCI, color, plate, box / mud ring, cover", "source": "where it was read, e.g. E-001 general note 1, legend, fixture schedule" } ],
+    "general_notes": [ "each general / device note that gives a mounting height or a device spec, as written, with its sheet, e.g. E-001 #1: ALL RECEPTACLES 18\" AFF U.N.O." ]
   },
   "fire_alarm": { "summary": "", "floors": [ { "name": "", "devices": [ { "item": "", "count": 0 } ] } ], "notes": [ "short" ] },
   "other_trades": [ { "name": "Mechanical | Plumbing | Architectural | ...", "summary": "1-2 sentences",
@@ -81,7 +86,11 @@ them = number of ports/cables; count every triangle and also sum the ports (put 
 "Data outlet (18\" AFF) - 2 ports"). Also count WAP, PA speakers/clocks (SP), door holders (DH), panic buttons (EPB),
 cameras, card readers, intercom, TV/AV outlets, floor boxes. Put all of them in the "Data & low voltage" category, per room. Mechanical and plumbing
 equipment that needs power is listed under other_trades with what the electrician must provide; flag equipment on M/P sheets
-that has no electrical connection on the E sheets. Keep texts short. Panels: every circuit in the schedules.`;
+that has no electrical connection on the E sheets. Keep texts short. Panels: every circuit in the schedules.
+"install": one row per device type in the symbol legends (power, lighting, switches, low voltage, equipment), count = all new ones in the set.
+Read mounting heights and specs ONLY from the legends, general notes, device notes, details and schedules (also heights written next to a symbol,
+like "+44\"" or "48\" AFF"); when a type has a different height in some rooms (e.g. above counters) say it in mount_height. When the drawings
+do not give a height, mount_height = null: never guess a standard height.`;
 
 const IMAGE_PROMPT = `These images are tiles (left-to-right, top-to-bottom) of ONE sheet from a US electrical
 construction drawing set. Read every legend, schedule and note on it and return ONLY a JSON object,

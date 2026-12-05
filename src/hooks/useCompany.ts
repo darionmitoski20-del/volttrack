@@ -35,6 +35,24 @@ export interface CompanyUpdate {
   overtime_alert_hours?: number;
 }
 
+/** Owner sets the company's mounting height for a device type (used when a plan does not give one). */
+export function useSetMountStandard() {
+  const { companyId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ current, key, height }: { current: Record<string, string>; key: string; height: string }) => {
+      const next = { ...current };
+      if (height.trim()) next[key] = height.trim();
+      else delete next[key];
+      const { error } = await supabase.from('companies').update({ mount_standards: next } as never).eq('id', companyId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['company', companyId] });
+    },
+  });
+}
+
 export function useUpdateCompany() {
   const { companyId } = useCompanyContext();
   const qc = useQueryClient();
