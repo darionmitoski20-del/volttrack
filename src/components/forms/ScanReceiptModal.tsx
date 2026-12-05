@@ -69,9 +69,11 @@ export function ScanReceiptModal({ open, onClose, jobSiteId = '' }: { open: bool
       const ext = file.type === 'application/pdf' ? 'pdf' : 'jpg';
       const path = `materials/${site}/${Date.now()}-receipt.${ext}`;
       const up = await supabase.storage.from('material-photos').upload(path, file, { contentType: file.type });
-      if (!up.error) setReceiptUrl(supabase.storage.from('material-photos').getPublicUrl(path).data.publicUrl);
+      if (up.error) setError(`The receipt photo could not be stored (${up.error.message}). The items can still be saved.`);
+      else setReceiptUrl(supabase.storage.from('material-photos').getPublicUrl(path).data.publicUrl);
       const r = await parse.mutateAsync({ data: await toBase64(file), mime: file.type || 'image/jpeg' });
       setRead(r);
+      if (up.error === null) setError(null);
       setRows(r.items.filter((i) => (i.name ?? '').trim()).map((i) => ({
         keep: true,
         name: String(i.name).trim(),
