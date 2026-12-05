@@ -84,6 +84,8 @@ export function useAddMaterial() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['materials'] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-site'] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-employee'] });
     },
   });
 }
@@ -117,11 +119,14 @@ export function useDeleteMaterial() {
 
   return useMutation({
     mutationFn: async (materialId: string) => {
-      const { error } = await supabase.from('materials').delete().eq('id', materialId);
+      const { data, error } = await supabase.from('materials').delete().eq('id', materialId).select('id');
       if (error) throw error;
+      if (!data?.length) throw new Error('You can only delete materials you added.');
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['materials', companyId] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-site', companyId] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-employee', companyId] });
     },
   });
 }
@@ -233,6 +238,8 @@ export function useAddMaterialsBulk() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['materials'] });
       void qc.invalidateQueries({ queryKey: ['material-categories'] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-site'] });
+      void qc.invalidateQueries({ queryKey: ['material-costs-by-employee'] });
     },
   });
 }

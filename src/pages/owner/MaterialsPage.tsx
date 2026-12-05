@@ -32,7 +32,11 @@ export function MaterialsPage() {
 
   const handleDelete = async (materialId: string) => {
     if (confirm('Delete this material?')) {
-      await deleteMaterial.mutateAsync(materialId);
+      try {
+        await deleteMaterial.mutateAsync(materialId);
+      } catch (e) {
+        alert(e instanceof Error ? e.message : 'Could not delete.');
+      }
     }
   };
 
