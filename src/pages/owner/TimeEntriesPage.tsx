@@ -39,7 +39,7 @@ const QUICK_CHIPS: { key: QuickRange; label: string }[] = [
   { key: 'last-week', label: 'Last week' },
 ];
 
-export function TimeEntriesPage() {
+export function TimeEntriesPage({ switcher }: { switcher?: React.ReactNode } = {}) {
   const { timezone } = useCompanyContext();
   const employees = useEmployees();
   const sites = useJobSiteOptions();
@@ -89,7 +89,8 @@ export function TimeEntriesPage() {
 
   return (
     <div>
-      <PageHeader title="Time Entries" subtitle="Review, filter and correct recorded shifts." />
+      <PageHeader title="Timesheets" subtitle="Every shift: review, filter and correct recorded hours." />
+      {switcher}
 
       {/* Quick range chips */}
       <div className="mb-3 flex flex-wrap gap-1.5">

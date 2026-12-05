@@ -14,7 +14,6 @@ import { OwnerDashboardPage } from '@/pages/owner/OwnerDashboardPage';
 import { EmployeesPage } from '@/pages/owner/EmployeesPage';
 import { JobSitesPage } from '@/pages/owner/JobSitesPage';
 import { JobSiteDetailPage } from '@/pages/owner/JobSiteDetailPage';
-import { TimeEntriesPage } from '@/pages/owner/TimeEntriesPage';
 import { TimesheetsPage } from '@/pages/owner/TimesheetsPage';
 import { MaterialsPage } from '@/pages/owner/MaterialsPage';
 import { InspectionsPage } from '@/pages/shared/InspectionsPage';
@@ -81,7 +80,7 @@ const router = createBrowserRouter([
                   { path: 'bids', element: <BidsPage /> },
                   { path: 'bids/:id', element: <BidDetailPage /> },
                   { path: 'bids/:id/plans', element: <PlanReaderPage /> },
-                  { path: 'time-entries', element: <TimeEntriesPage /> },
+                  { path: 'time-entries', element: <Navigate to="/app/timesheets?view=shifts" replace /> },
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <MaterialsPage /> },

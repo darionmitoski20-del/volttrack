@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { TimeEntriesPage } from './TimeEntriesPage';
 import { CalendarCheck, CheckCheck, Check, X, Send } from 'lucide-react';
 import { formatWeekLabel, formatDuration } from '@/lib/datetime';
 import type { TimesheetStatus } from '@/lib/database.types';
@@ -18,6 +20,28 @@ const TABS: { key: 'submitted' | 'all' | 'approved' | 'rejected'; label: string 
 ];
 
 export function TimesheetsPage() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'shifts' ? 'shifts' : 'weekly';
+  const switcher = (
+    <div className="mb-4 inline-flex rounded-xl bg-navy-50 p-1" role="tablist" aria-label="Timesheets view">
+      {([['weekly', 'Weekly timesheets'], ['shifts', 'All shifts']] as const).map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={view === k}
+          onClick={() => setParams(k === 'shifts' ? { view: 'shifts' } : {}, { replace: true })}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${view === k ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  return view === 'shifts' ? <TimeEntriesPage switcher={switcher} /> : <WeeklyTimesheets switcher={switcher} />;
+}
+
+function WeeklyTimesheets({ switcher }: { switcher: React.ReactNode }) {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('submitted');
   const statuses: TimesheetStatus[] | undefined =
     tab === 'all' ? undefined : tab === 'submitted' ? ['submitted'] : [tab];
@@ -65,6 +89,8 @@ export function TimesheetsPage() {
           </div>
         }
       />
+
+      {switcher}
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {TABS.map((t) => (

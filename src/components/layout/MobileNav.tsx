@@ -12,6 +12,7 @@ export function MobileNav() {
   const isEmployee = role === 'employee';
   const items = mobileNavFor(role ?? 'employee');
   const [showAddHours, setShowAddHours] = useState(false);
+  const byPath = (to: string) => items.find((i) => i.to === to);
 
   return (
     <>
@@ -40,11 +41,11 @@ export function MobileNav() {
             </>
           ) : (
             <>
-              <BottomLink item={items[0]} />
-              <BottomLink item={items[3]} />
-              <BottomLink item={items[7]} />
-              <BottomLink item={items[11]} badge />
-              <BottomLink item={items[12]} />
+              <BottomLink item={byPath('/app')} />
+              <BottomLink item={byPath('/app/job-sites')} />
+              <BottomLink item={byPath('/app/inspections')} />
+              <BottomLink item={byPath('/app/chat')} badge />
+              <BottomLink item={byPath('/app/settings')} />
             </>
           )}
         </div>

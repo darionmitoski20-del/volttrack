@@ -137,7 +137,7 @@ export function OwnerDashboardPage() {
         label: 'Record the first shift',
         description: 'Once an employee clocks in, hours start rolling up here.',
         done: hasShift,
-        to: '/app/time-entries',
+        to: '/app/timesheets?view=shifts',
         cta: 'View time',
       },
     ];
@@ -148,7 +148,7 @@ export function OwnerDashboardPage() {
       <Card>
         <CardHeader className="flex items-center justify-between">
           <CardTitle>On the clock now</CardTitle>
-          <Link to="/app/time-entries" className="text-sm font-medium text-navy-700 hover:text-ink">
+          <Link to="/app/timesheets?view=shifts" className="text-sm font-medium text-navy-700 hover:text-ink">
             View all
           </Link>
         </CardHeader>
@@ -202,7 +202,7 @@ export function OwnerDashboardPage() {
           />
           <AttentionRow
             show={missing.length > 0}
-            to="/app/time-entries"
+            to="/app/timesheets?view=shifts"
             icon={AlertTriangle}
             text={`${missing.length} possible missing clock-out${missing.length === 1 ? '' : 's'}`}
             tone="danger"

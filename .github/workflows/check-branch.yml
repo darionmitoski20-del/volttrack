@@ -23,7 +23,7 @@ jobs:
         run: |
           npx tsc -p tsconfig.app.json --noEmit > tsc.txt 2>&1 || true
           echo "Total TypeScript errors in repo: $(grep -c 'error TS' tsc.txt || true)"
-          grep -E 'planreader|usePlans|PlanReaderPage|App\.tsx|JobSiteDetailPage|EmployeeJobSitesPage|database\.types|BillingCard|SettingsPage|SignIn|useAddHours|AddHoursModal|Inspection|nav\.ts|MobileNav|AiTab|Bid|useEmployees|Punch|Panel|PlanViewer|JobSiteDetailPage|EmployeeJobSitesPage|index\.css|useCompany|Material|ScanReceipt' tsc.txt > mine.txt || true
+          grep -E 'planreader|usePlans|PlanReaderPage|App\.tsx|JobSiteDetailPage|EmployeeJobSitesPage|database\.types|BillingCard|SettingsPage|SignIn|useAddHours|AddHoursModal|Inspection|nav\.ts|MobileNav|AiTab|Bid|useEmployees|Punch|Panel|PlanViewer|JobSiteDetailPage|EmployeeJobSitesPage|index\.css|useCompany|Material|ScanReceipt|TimesheetsPage|TimeEntriesPage|OwnerDashboardPage' tsc.txt > mine.txt || true
           cat mine.txt
           test ! -s mine.txt
 
