@@ -28,6 +28,7 @@ import { OwnerProfilePage } from '@/pages/owner/OwnerProfilePage';
 // Employee pages
 import { EmployeeDashboardPage } from '@/pages/employee/EmployeeDashboardPage';
 import { MyTimeEntriesPage } from '@/pages/employee/MyTimeEntriesPage';
+import { BenderPage } from '@/pages/employee/BenderPage';
 import { MyTimesheetsPage } from '@/pages/employee/MyTimesheetsPage';
 import { EmployeeJobSitesPage } from '@/pages/employee/EmployeeJobSitesPage';
 import { EmployeeProfilePage } from '@/pages/employee/EmployeeProfilePage';
@@ -112,6 +113,7 @@ const router = createBrowserRouter([
                   { path: 'chat', element: <ChatPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <EmployeeMaterialsPage /> },
+                  { path: 'bender', element: <BenderPage /> },
                   { path: 'stats', element: <EmployeeStatsPage /> },
                   { path: 'profile', element: <EmployeeProfilePage /> },
                 ],

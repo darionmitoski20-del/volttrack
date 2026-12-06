@@ -134,6 +134,21 @@ Rules: quantity = how many were bought (a coil or a box is 1 unless several); un
 a separate discount / coupon line is applied to the item above it, not listed as an item. Skip bag fees, card info, totals and return-policy text.
 Numbers are plain numbers (no $).`;
 
+const BEND_PROMPT = `An electrician describes a conduit bend (EMT, hand bender) in plain words, maybe in broken English or Macedonian.
+Pick the bend and the numbers for a calculator. Return ONLY this JSON, no other text:
+{ "type": "offset" | "stub" | "back2back" | "saddle3" | "saddle4",
+  "size": "1/2\"" | "3/4\"" | "1\"" | "1-1/4\"",
+  "angle": 10 | 22.5 | 30 | 45 | 60,
+  "height": inches or null, "distance": inches or null, "width": inches or null, "length": inches or null,
+  "summary": "one short sentence: what bend this is and why",
+  "assumptions": [ "each thing you assumed, short" ],
+  "question": "one short question if something needed is missing, else null" }
+Meaning: offset = move the pipe over by "height" (e.g. off the wall to a box, around something); stub = 90 up the wall, "height" = stub height;
+back2back = two 90s, "length" = outside to outside; saddle3 = cross a round pipe, "height" = its outside diameter, "distance" = to its center;
+saddle4 = cross a wide obstacle, "height" = how high it sticks out, "width" = how wide; "distance" = from the end of the pipe to the obstacle.
+All lengths in INCHES (5 feet = 60). Default size 3/4" and angle 30 (22.5 for offsets under 2"; 45 when the space is tight) when not said.
+A standard 4" square box sticks out about 2-1/2" - say so in assumptions when you use it. Never invent a measurement you cannot guess: ask.`;
+
 const QA_PROMPT = `Answer the question about the attached electrical drawing set for an electrical contractor.
 Be specific and short. Mention sheet numbers and rooms. If the drawings do not say, say so.
 Answer in the same language as the question.`;
@@ -570,6 +585,39 @@ Deno.serve(async (req) => {
       }
       const r = parseJson(answer) as Record<string, unknown>;
       return json({ receipt: { ...r, items: Array.isArray(r.items) ? r.items : [] } });
+    }
+
+    // ---------------------------------------------------------------- conduit bend described in words -> calculator inputs (cheapest model)
+    if (action === 'bend') {
+      const text = String(body.text ?? '').trim().slice(0, 800);
+      if (text.length < 4) return json({ error: 'Describe the bend first' }, 400);
+      const prompt = `${BEND_PROMPT}\n\nThe electrician wrote:\n<<${text}>>`;
+      let answer = '';
+      if (PROVIDER === 'openai') {
+        let lastErr = '';
+        for (const model of [Deno.env.get('BEND_MODEL'), 'gpt-5-nano', 'gpt-4.1-nano', 'gpt-5-mini'].filter(Boolean) as string[]) {
+          const r = await fetch('https://api.openai.com/v1/responses', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ model, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }] }], text: { format: { type: 'json_object' } } }),
+          });
+          const out = await r.json().catch(() => ({}));
+          if (r.ok) { answer = openaiText(out); break; }
+          lastErr = out?.error?.message ?? `HTTP ${r.status}`;
+          if (!/model|not found|does not exist|access/i.test(lastErr)) break;
+        }
+        if (!answer) return json({ error: lastErr || 'AI did not answer' }, 502);
+      } else {
+        const r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          body: JSON.stringify({ model: Deno.env.get('BEND_MODEL') || 'claude-haiku-5-5', max_tokens: 600, messages: [{ role: 'user', content: prompt }] }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) return json({ error: out?.error?.message ?? `HTTP ${r.status}` }, 502);
+        answer = (out.content ?? []).map((c: { text?: string }) => c.text ?? '').join('');
+      }
+      return json({ bend: parseJson(answer) });
     }
 
     if (action === 'parse_punch') {

@@ -15,6 +15,7 @@ import {
   Package,
   ClipboardCheck,
   FileStack,
+  Ruler,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/lib/database.types';
@@ -52,6 +53,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/stats', label: 'Stats', icon: BarChart2 },                // [7]
   { to: '/me/profile', label: 'Profile', icon: User },                 // [8]
   { to: '/me/inspections', label: 'Inspections', icon: ClipboardCheck }, // [9]
+  { to: '/me/bender', label: 'Pipe Bender', icon: Ruler },             // [10]
 ];
 
 export function navFor(role: Role): NavItem[] {
