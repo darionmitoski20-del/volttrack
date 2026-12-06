@@ -82,7 +82,7 @@ export function BenderPage() {
     const rec = new SR();
     rec.lang = 'en-US';
     rec.interimResults = false;
-    rec.onresult = (e) => setText((t) => `${t} ${e.results[0][0].transcript}`.trim());
+    rec.onresult = (e) => setText((t) => `${t} ${e.results[0]?.[0]?.transcript ?? ""}`.trim());
     rec.onend = () => setListening(false);
     setListening(true);
     rec.start();
