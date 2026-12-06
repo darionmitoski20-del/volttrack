@@ -63,7 +63,8 @@ export function BenderPage() {
     },
     onSuccess: (b) => {
       setAi(b);
-      const size = b.size && (SIZES as readonly string[]).includes(b.size) ? b.size : input.size;
+      const norm = `${String(b.size ?? '').replace(/["”\s]|in(ch)?/gi, '')}"`;
+      const size = (SIZES as readonly string[]).includes(norm) ? (norm as Size) : input.size;
       const angle = (ANGLES as readonly number[]).includes(Number(b.angle)) ? (Number(b.angle) as Angle) : input.angle;
       const num = (v: number | null | undefined, keep: number) => (typeof v === 'number' && v >= 0 ? v : keep);
       setInput((p) => ({
