@@ -224,9 +224,9 @@ export function OwnerDashboardPage() {
             <p className="py-6 text-center text-sm text-ink-muted">No active job sites yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[460px] text-sm">
                 <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr className="whitespace-nowrap text-left text-[11px] uppercase tracking-wide text-ink-muted">
                     <th className="px-2 py-2 font-semibold">Job site</th>
                     <th className="px-2 py-2 font-semibold">Crew now</th>
                     <th className="px-2 py-2 text-right font-semibold">Hours</th>
@@ -242,7 +242,7 @@ export function OwnerDashboardPage() {
                       <tr key={s.id} className="border-t border-navy-50">
                         <td className="px-2 py-3">
                           <Link to={`/app/job-sites/${s.id}`} className="font-semibold text-ink hover:underline">{s.name}</Link>
-                          <span className="block truncate text-xs text-ink-muted">{s.client_name || s.address || s.status}</span>
+                          <span className="block max-w-[220px] truncate text-xs text-ink-muted">{s.client_name || s.address || s.status}</span>
                         </td>
                         <td className="px-2 py-3">
                           <span className="flex items-center gap-1.5">
