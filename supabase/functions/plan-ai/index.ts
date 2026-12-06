@@ -143,11 +143,17 @@ Pick the bend and the numbers for a calculator. Return ONLY this JSON, no other 
   "summary": "one short sentence: what bend this is and why",
   "assumptions": [ "each thing you assumed, short" ],
   "question": "one short question if something needed is missing, else null" }
-Meaning: offset = move the pipe over by "height" (e.g. off the wall to a box, around something); stub = 90 up the wall, "height" = stub height;
+Pick the type like this:
+- The pipe goes over/around something and then COMES BACK to the same line: a SADDLE. Round pipe in the way = saddle3; box, beam, duct, anything flat or wide = saddle4.
+- The pipe moves to a NEW line and stays there (off the wall to a box, from one wall plane to another): offset, "height" = how far it moves.
+Meaning: stub = 90 up the wall, "height" = stub height;
 back2back = two 90s, "length" = outside to outside; saddle3 = cross a round pipe, "height" = its outside diameter, "distance" = to its center;
 saddle4 = cross a wide obstacle, "height" = how high it sticks out, "width" = how wide; "distance" = from the end of the pipe to the obstacle.
 All lengths in INCHES (5 feet = 60). Default size 3/4" and angle 30 (22.5 for offsets under 2"; 45 when the space is tight) when not said.
-A standard 4" square box sticks out about 2-1/2" - say so in assumptions when you use it. Never invent a measurement you cannot guess: ask.`;
+A standard 4" square box sticks out about 2-1/2" and is 4" wide - say so in assumptions when you use it. "Starts 5 feet from the end" means distance = 60.
+Only ask a question when a needed number is truly missing (never ask about spacing between bends: the calculator works that out).
+Example: "3/4 pipe on the wall, go around a 4 inch box that starts 5 feet from the end" ->
+{"type":"saddle4","size":"3/4\"","angle":30,"height":2.5,"distance":60,"width":4,"length":null,"summary":"4-point saddle over the box and back to the wall","assumptions":["4\" square box sticks out 2-1/2\" and is 4\" wide"],"question":null}`;
 
 const QA_PROMPT = `Answer the question about the attached electrical drawing set for an electrical contractor.
 Be specific and short. Mention sheet numbers and rooms. If the drawings do not say, say so.
@@ -599,7 +605,10 @@ Deno.serve(async (req) => {
           const r = await fetch('https://api.openai.com/v1/responses', {
             method: 'POST',
             headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ model, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }] }], text: { format: { type: 'json_object' } } }),
+            body: JSON.stringify({
+              model, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }] }], text: { format: { type: 'json_object' } },
+              ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}),
+            }),
           });
           const out = await r.json().catch(() => ({}));
           if (r.ok) { answer = openaiText(out); break; }
