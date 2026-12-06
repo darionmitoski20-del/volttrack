@@ -595,7 +595,7 @@ Deno.serve(async (req) => {
 
     // ---------------------------------------------------------------- conduit bend described in words -> calculator inputs (cheapest model)
     if (action === 'bend') {
-      const text = String(body.text ?? '').trim().slice(0, 800);
+      const text = String(body.text ?? '').trim().slice(0, 2000);
       const img = typeof body.image === 'string' && body.image.length > 100 ? body.image : '';
       const imgMime = /^image\/(png|jpe?g|webp)$/.test(String(body.mime ?? '')) ? String(body.mime) : 'image/jpeg';
       if (img.length > 8_000_000) return json({ error: 'The photo is too big' }, 400);

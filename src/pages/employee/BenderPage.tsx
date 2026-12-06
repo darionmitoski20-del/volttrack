@@ -46,6 +46,8 @@ export function BenderPage() {
   const { companyId } = useCompanyContext();
   const [input, setInput] = useState<BendInput>({ type: 'offset', size: '3/4"', takeUp: TAKE_UP['3/4"'], height: 6, angle: 30, distance: 48, width: 12, length: 60 });
   const [text, setText] = useState('');
+  const [chat, setChat] = useState<{ q: string; a: string }[]>([]);
+  const [reply, setReply] = useState('');
   const [ai, setAi] = useState<AiBend | null>(null);
   const [listening, setListening] = useState(false);
   const [photo, setPhoto] = useState<{ url: string; data: string; mime: string } | null>(null);
@@ -140,7 +142,7 @@ export function BenderPage() {
             <Camera className="h-5 w-5" />
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
-          <Button variant="primary" className="flex-1" icon={<Sparkles className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4 && !photo} onClick={() => ask.mutate(text)}>
+          <Button variant="primary" className="flex-1" icon={<Sparkles className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4 && !photo} onClick={() => { setChat([]); ask.mutate(text); }}>
             Ask AI
           </Button>
           <button type="button" onClick={speak} aria-label="Speak" className={`flex h-10 w-12 items-center justify-center rounded-xl border ${listening ? 'border-red-400 bg-red-500/20' : 'border-white/20 bg-white/5'}`}>
@@ -152,7 +154,39 @@ export function BenderPage() {
           <div className="mt-3 space-y-1.5 rounded-xl bg-white/10 p-3 text-sm">
             {ai.summary && <p className="font-semibold">{ai.summary}</p>}
             {(ai.assumptions ?? []).map((a, i) => <p key={i} className="text-navy-200">• {a}</p>)}
-            {ai.question && <p className="rounded-lg bg-volt-500/20 px-2 py-1.5 font-semibold text-volt-300">? {ai.question}</p>}
+            {chat.map((c, i) => (
+              <div key={i} className="space-y-1 text-xs">
+                <p className="text-navy-300">? {c.q}</p>
+                <p className="font-semibold text-white">→ {c.a}</p>
+              </div>
+            ))}
+            {ai.question && (
+              <form
+                className="space-y-2 rounded-lg bg-volt-500/15 p-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const a = reply.trim();
+                  if (!a || !ai.question) return;
+                  const next = [...chat, { q: ai.question, a }];
+                  setChat(next);
+                  setReply('');
+                  ask.mutate(`${text}\n\nAnswers to your earlier questions:\n${next.map((c) => `Q: ${c.q}\nA: ${c.a}`).join('\n')}`);
+                }}
+              >
+                <label htmlFor="bend-reply" className="block font-semibold text-volt-300">? {ai.question}</label>
+                <div className="flex gap-2">
+                  <input
+                    id="bend-reply"
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Your answer, e.g. 3 inches"
+                    autoFocus
+                    className="h-10 min-w-0 flex-1 rounded-lg border-0 bg-white/10 px-3 text-[15px] text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
+                  />
+                  <Button type="submit" variant="primary" size="sm" loading={ask.isPending} disabled={!reply.trim()}>Answer</Button>
+                </div>
+              </form>
+            )}
             <p className="text-xs text-navy-300">The calculator below is filled in. Check the numbers.</p>
           </div>
         )}
