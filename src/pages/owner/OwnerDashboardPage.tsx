@@ -187,9 +187,9 @@ export function OwnerDashboardPage() {
         </div>
       </section>
 
-      <OnboardingChecklist steps={steps} />
+      {!(company.isLoading || jobSites.isLoading || invitations.isLoading || employees.isLoading || active.isLoading || weeklyHours.isLoading) && <OnboardingChecklist steps={steps} />}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(230px,1fr)_minmax(0,2.4fr)_minmax(260px,1fr)]">
         <section className="rounded-2xl border border-navy-100 bg-white p-4 shadow-sm">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="font-semibold text-ink">To do</h2>
