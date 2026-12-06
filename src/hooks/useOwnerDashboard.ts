@@ -64,7 +64,7 @@ export function useOwnerDashboard(rates: Map<string, number> | undefined) {
         if (ws === weekStart) {
           weekMinutes += min;
           const idx = Math.round((Date.parse(day) - Date.parse(weekStart)) / 86400000);
-          if (idx >= 0 && idx < 7) dayMinutes[idx] += min;
+          if (idx >= 0 && idx < 7) dayMinutes[idx] = (dayMinutes[idx] ?? 0) + min;
           site(e.job_site_id).minutes += min;
           laborWeek += (min / 60) * (rates?.get(e.employee_id) ?? 0);
         } else if (ws === lastWeekStart) {
