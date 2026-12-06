@@ -596,17 +596,28 @@ Deno.serve(async (req) => {
     // ---------------------------------------------------------------- conduit bend described in words -> calculator inputs (cheapest model)
     if (action === 'bend') {
       const text = String(body.text ?? '').trim().slice(0, 800);
-      if (text.length < 4) return json({ error: 'Describe the bend first' }, 400);
-      const prompt = `${BEND_PROMPT}\n\nThe electrician wrote:\n<<${text}>>`;
+      const img = typeof body.image === 'string' && body.image.length > 100 ? body.image : '';
+      const imgMime = /^image\/(png|jpe?g|webp)$/.test(String(body.mime ?? '')) ? String(body.mime) : 'image/jpeg';
+      if (img.length > 8_000_000) return json({ error: 'The photo is too big' }, 400);
+      if (text.length < 4 && !img) return json({ error: 'Describe the bend or add a photo' }, 400);
+      const photoNote = img ? `\n\nA PHOTO of the spot is attached. Use it to see what is in the way (box, pipe, beam, duct, corner) and pick the type and a sensible angle.
+Read measurements from the photo ONLY from a tape measure or ruler you can clearly see; never estimate inches by eye. Any number you could not read or was not written goes to "question" (ask for the most important one).` : '';
+      const prompt = `${BEND_PROMPT}${photoNote}\n\nThe electrician wrote:\n<<${text || '(nothing, only the photo)'}>>`;
       let answer = '';
       if (PROVIDER === 'openai') {
         let lastErr = '';
-        for (const model of [Deno.env.get('BEND_MODEL'), 'gpt-5-nano', 'gpt-4.1-nano', 'gpt-5-mini'].filter(Boolean) as string[]) {
+        const models = img
+          ? [Deno.env.get('BEND_PHOTO_MODEL'), 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-5-mini', 'gpt-5-nano']
+          : [Deno.env.get('BEND_MODEL'), 'gpt-5-nano', 'gpt-4.1-nano', 'gpt-5-mini'];
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = [{ type: 'input_text', text: prompt }];
+        if (img) content.push({ type: 'input_image', image_url: `data:${imgMime};base64,${img}`, detail: 'high' });
+        for (const model of models.filter(Boolean) as string[]) {
           const r = await fetch('https://api.openai.com/v1/responses', {
             method: 'POST',
             headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
             body: JSON.stringify({
-              model, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }] }], text: { format: { type: 'json_object' } },
+              model, input: [{ role: 'user', content }], text: { format: { type: 'json_object' } },
               ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}),
             }),
           });
@@ -620,7 +631,10 @@ Deno.serve(async (req) => {
         const r = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: { 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-          body: JSON.stringify({ model: Deno.env.get('BEND_MODEL') || 'claude-haiku-5-5', max_tokens: 600, messages: [{ role: 'user', content: prompt }] }),
+          body: JSON.stringify({
+            model: img ? (Deno.env.get('BEND_PHOTO_MODEL') || 'claude-sonnet-5-5') : (Deno.env.get('BEND_MODEL') || 'claude-haiku-5-5'), max_tokens: 700,
+            messages: [{ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: imgMime, data: img } }, { type: 'text', text: prompt }] : prompt }],
+          }),
         });
         const out = await r.json().catch(() => ({}));
         if (!r.ok) return json({ error: out?.error?.message ?? `HTTP ${r.status}` }, 502);

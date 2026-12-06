@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Sparkles, Mic, AlertTriangle } from 'lucide-react';
+import { Sparkles, Mic, AlertTriangle, Camera, X } from 'lucide-react';
+import { compressImage } from '@/lib/imageCompression';
 import { supabase } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { PageHeader } from '@/components/ui/widgets';
@@ -47,12 +48,28 @@ export function BenderPage() {
   const [text, setText] = useState('');
   const [ai, setAi] = useState<AiBend | null>(null);
   const [listening, setListening] = useState(false);
+  const [photo, setPhoto] = useState<{ url: string; data: string; mime: string } | null>(null);
+
+  const pickPhoto = async (f: File | undefined) => {
+    if (!f || !f.type.startsWith('image/')) return;
+    let use: File = f;
+    try { use = await compressImage(f); } catch { /* keep original */ }
+    const data = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1] ?? '');
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(use);
+    });
+    setPhoto({ url: URL.createObjectURL(use), data, mime: use.type || 'image/jpeg' });
+  };
   const r = useMemo(() => calculate(input), [input]);
   const set = (patch: Partial<BendInput>) => setInput((p) => ({ ...p, ...patch }));
 
   const ask = useMutation({
     mutationFn: async (t: string): Promise<AiBend> => {
-      const { data, error } = await supabase.functions.invoke('plan-ai', { body: { action: 'bend', company_id: companyId, text: t } });
+      const { data, error } = await supabase.functions.invoke('plan-ai', {
+        body: { action: 'bend', company_id: companyId, text: t, ...(photo ? { image: photo.data, mime: photo.mime } : {}) },
+      });
       if (error) {
         const ctx = (error as { context?: Response }).context;
         const msg = ctx ? await ctx.json().then((j) => j?.error).catch(() => null) : null;
@@ -109,8 +126,21 @@ export function BenderPage() {
           placeholder='e.g. 3/4 pipe on the wall, go around a 4" box that starts 5 feet from the end'
           className="mt-2 w-full rounded-xl border-0 bg-white/10 px-3 py-2 text-[15px] text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
         />
+        {photo && (
+          <div className="relative mt-2 inline-block">
+            <img src={photo.url} alt="Photo of the spot" className="h-24 rounded-lg object-cover" />
+            <button type="button" aria-label="Remove photo" onClick={() => setPhoto(null)} className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-navy-900 shadow">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+        <p className="mt-1 text-xs text-navy-300">Tip: hold an open tape measure in the photo, or write the measurements.</p>
         <div className="mt-2 flex gap-2">
-          <Button variant="primary" className="flex-1" icon={<Sparkles className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4} onClick={() => ask.mutate(text)}>
+          <label className="flex h-10 w-12 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-white/5" aria-label="Take a photo">
+            <Camera className="h-5 w-5" />
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          <Button variant="primary" className="flex-1" icon={<Sparkles className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4 && !photo} onClick={() => ask.mutate(text)}>
             Ask AI
           </Button>
           <button type="button" onClick={speak} aria-label="Speak" className={`flex h-10 w-12 items-center justify-center rounded-xl border ${listening ? 'border-red-400 bg-red-500/20' : 'border-white/20 bg-white/5'}`}>
