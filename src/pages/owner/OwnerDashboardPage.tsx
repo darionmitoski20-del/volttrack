@@ -98,8 +98,7 @@ export function OwnerDashboardPage() {
   }, [company.data, jobSites.data, invitations.data, employees.data, active.data, companyWeekMinutes]);
 
   const today = localDateKey(new Date(), timezone);
-  const in7 = addDaysToKey(today, 7);
-  const in14 = addDaysToKey(today, 14);
+  const in14 = addDaysToKey(today, 30);
   const d = dash.data;
   const openBids = (bids.data ?? []).filter((b) => ['invited', 'estimating'].includes(b.status));
   const hasRates = (rates.data?.size ?? 0) > 0;
@@ -123,7 +122,7 @@ export function OwnerDashboardPage() {
           title: `${label} · ${b.site.name}` });
       }
     }
-    return list.sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, 6);
+    return list.sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, 8);
   }, [inspections.data, openBids, today, in14, timezone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const todos: Todo[] = [];
@@ -135,12 +134,14 @@ export function OwnerDashboardPage() {
     todos.push({ key: 'p', tag: 'P', tone: 'red', title: `${d!.punchOpen} punch item${d!.punchOpen === 1 ? '' : 's'} open`, sub: worst ? siteName(worst[0]) : '', to: worst ? `/app/job-sites/${worst[0]}/punch` : '/app/job-sites' });
   }
   for (const b of openBids) {
-    if (b.due_at && localDateKey(b.due_at, timezone) <= in7 && localDateKey(b.due_at, timezone) >= today) {
+    if (b.due_at && localDateKey(b.due_at, timezone) <= addDaysToKey(today, 14) && localDateKey(b.due_at, timezone) >= today) {
       todos.push({ key: `bid${b.id}`, tag: 'B', tone: 'blue', title: `Bid due ${new Date(b.due_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: timezone })}`, sub: b.site.name, to: `/app/bids/${b.id}` });
     }
   }
-  for (const u of upcoming.filter((x) => x.key.startsWith('i') && x.sort.slice(0, 10) <= addDaysToKey(today, 3))) {
-    todos.push({ key: `t${u.key}`, tag: 'IN', tone: 'blue', title: u.title, sub: u.when, to: u.to });
+  for (const u of upcoming.filter((x) => x.key.startsWith('i'))) {
+    const days = Math.round((Date.parse(u.sort.slice(0, 10)) - Date.parse(today)) / 86400000);
+    const inDays = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+    todos.push({ key: `t${u.key}`, tag: 'IN', tone: days <= 3 ? 'red' : 'blue', title: u.title, sub: `${u.when} · ${inDays}`, to: u.to });
   }
 
   const sites = (jobSites.data ?? []).filter((s) => s.status === 'active' || s.status === 'planned' || (d?.sites[s.id]?.minutes ?? 0) > 0);
@@ -296,7 +297,7 @@ export function OwnerDashboardPage() {
 
           <div className="mt-3">
             {upcoming.length === 0 ? (
-              <p className="border-t border-navy-50 py-3 text-sm text-ink-muted">Nothing scheduled in the next 2 weeks.</p>
+              <p className="border-t border-navy-50 py-3 text-sm text-ink-muted">Nothing scheduled in the next 30 days.</p>
             ) : upcoming.map((u) => (
               <Link key={u.key} to={u.to} className="flex gap-2.5 border-t border-navy-50 py-2.5 hover:bg-navy-50/50">
                 <span className={`w-1 shrink-0 rounded-full ${BAR[u.tone]}`} />
