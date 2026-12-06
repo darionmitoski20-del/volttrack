@@ -138,10 +138,16 @@ export function useUpsertMaterialCategory() {
 
   return useMutation({
     mutationFn: async (categoryName: string) => {
+      // insert if new (employees may add, not change) and then read it back
+      const ins = await supabase
+        .from('material_categories')
+        .upsert([{ company_id: companyId, name: categoryName }] as never, { onConflict: 'company_id,name', ignoreDuplicates: true });
+      if (ins.error) throw ins.error;
       const { data, error } = await supabase
         .from('material_categories')
-        .upsert([{ company_id: companyId, name: categoryName }], { onConflict: 'company_id,name' })
-        .select()
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('name', categoryName)
         .single();
       if (error) throw error;
       return data;
