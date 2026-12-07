@@ -469,7 +469,7 @@ Deno.serve(async (req) => {
       }
       const out = await openaiGet(row.job_id);
       if (out.status === 'completed') {
-        const result = { ...(parseJson(openaiText(out)) as object), model: out.model };
+        const result = { ...(parseJson(openaiText(out)) as object), model: out.model, usage: out.usage ?? null };
         await admin.from('plan_ai_pages').update({ status: 'done', result, updated_at: new Date().toISOString() }).eq('id', row.id);
         await promote();
         return json({ status: 'done' });
@@ -481,13 +481,39 @@ Deno.serve(async (req) => {
         await admin.from('plan_ai_pages').update({
           status: partial ? 'done' : 'error',
           error: partial ? `Report may be incomplete (${err})` : String(err),
-          result: partial ? { ...(parseJson(partial) as object), model: out.model } : row.result,
+          result: partial ? { ...(parseJson(partial) as object), model: out.model, usage: out.usage ?? null } : row.result,
           updated_at: new Date().toISOString(),
         }).eq('id', row.id);
         if (partial) await promote();
         return json({ status: partial ? 'done' : 'error', error: err });
       }
       return json({ status: 'running' });
+    }
+
+    // ---------------------------------------------------------------- what the AI readings really cost (owner)
+    if (action === 'usage_report') {
+      if (!isOwner) return json({ error: 'Owner only' }, 403);
+      const { data: rows } = await admin.from('plan_ai_pages').select('id, version_id, job_id, status, result, created_at')
+        .eq('company_id', company_id).not('job_id', 'is', null).order('created_at', { ascending: false }).limit(40);
+      const { data: qs } = await admin.from('plan_ai_questions').select('id, job_id, created_at')
+        .eq('company_id', company_id).not('job_id', 'is', null).order('created_at', { ascending: false }).limit(40);
+      const out: unknown[] = [];
+      for (const r of [...(rows ?? []).map((x) => ({ ...x, kind: 'plan' })), ...(qs ?? []).map((x) => ({ ...x, kind: 'question' }))]) {
+        const id = String(r.job_id);
+        // deno-lint-ignore no-explicit-any
+        let usage: any = (r as { result?: { usage?: unknown } }).result?.usage ?? null;
+        let model = (r as { result?: { model?: string } }).result?.model ?? null;
+        if (!usage && !id.startsWith('claude:')) {
+          try { const o = await openaiGet(id); usage = o.usage ?? null; model = o.model ?? model; } catch (e) { usage = { error: e instanceof Error ? e.message : String(e) }; }
+        }
+        let sheets: number | null = null;
+        if (r.kind === 'plan' && (r as { version_id?: string }).version_id) {
+          const { count } = await admin.from('plan_sheets').select('id', { count: 'exact', head: true }).eq('version_id', (r as { version_id: string }).version_id);
+          sheets = count ?? null;
+        }
+        out.push({ kind: r.kind, created_at: r.created_at, status: (r as { status?: string }).status ?? null, model, sheets, usage });
+      }
+      return json({ usage: out });
     }
 
     // ---------------------------------------------------------------- ask about the plan
