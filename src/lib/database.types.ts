@@ -500,6 +500,79 @@ export interface CompanyBilling {
   updated_at: string;
 }
 
+export interface Vehicle {
+  id: string;
+  company_id: string;
+  name: string;
+  make_model: string | null;
+  year: number | null;
+  plate: string | null;
+  vin: string | null;
+  driver_id: string | null;
+  reg_expires: string | null;
+  ins_expires: string | null;
+  insp_expires: string | null;
+  oil_interval_mi: number;
+  oil_interval_months: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VehicleService {
+  id: string;
+  vehicle_id: string;
+  company_id: string;
+  service_date: string;
+  work: string;
+  is_oil_change: boolean;
+  odometer: number | null;
+  shop: string | null;
+  cost: number | null;
+  receipt_path: string | null;
+  odometer_path: string | null;
+  added_by: string | null;
+  created_at: string;
+}
+
+export type VehicleExpenseKind = 'fuel' | 'insurance' | 'loan' | 'other';
+export interface VehicleExpense {
+  id: string;
+  vehicle_id: string;
+  company_id: string;
+  kind: VehicleExpenseKind;
+  expense_date: string;
+  amount: number;
+  gallons: number | null;
+  vendor: string | null;
+  receipt_path: string | null;
+  added_by: string | null;
+  created_at: string;
+}
+
+export type VehicleDocKind = 'registration' | 'insurance' | 'inspection' | 'other';
+export interface VehicleDoc {
+  id: string;
+  vehicle_id: string;
+  company_id: string;
+  kind: VehicleDocKind;
+  file_path: string;
+  expires: string | null;
+  created_at: string;
+}
+
+export interface VehicleIssue {
+  id: string;
+  vehicle_id: string;
+  company_id: string;
+  note: string;
+  photo_path: string | null;
+  status: 'open' | 'fixed';
+  reported_by: string | null;
+  created_at: string;
+  fixed_at: string | null;
+}
+
 export interface PlanAiUsage {
   id: string;
   company_id: string;
@@ -569,6 +642,11 @@ export interface Database {
       inspections: TableDef<Inspection>;
       bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
+      vehicles: TableDef<Vehicle>;
+      vehicle_services: TableDef<VehicleService>;
+      vehicle_expenses: TableDef<VehicleExpense>;
+      vehicle_docs: TableDef<VehicleDoc>;
+      vehicle_issues: TableDef<VehicleIssue>;
     };
     Views: Record<string, never>;
     Functions: {

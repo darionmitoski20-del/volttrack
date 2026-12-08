@@ -7,6 +7,7 @@
 //   action "ask"       (member) : asks a question about the plan (background)
 //   action "poll_ask"  (member) : checks a question and saves the answer
 //   action "parse_receipt" (member): reads a store receipt photo / PDF into material lines
+//   action "vehicle_scan"  (member): reads a vehicle document, shop receipt, fuel receipt or odometer photo (cheap model)
 //   no action, images  (owner)  : reads legend / schedule page images (returns JSON)
 //
 // Deploy via the Supabase Dashboard: Edge Functions -> plan-ai -> Code -> paste -> Deploy.
@@ -133,6 +134,16 @@ ELECTRICAL contractor in the US. Read every purchased line. Return ONLY this JSO
 Rules: quantity = how many were bought (a coil or a box is 1 unless several); unit_price = price of one after any discount on that line;
 a separate discount / coupon line is applied to the item above it, not listed as an item. Skip bag fees, card info, totals and return-policy text.
 Numbers are plain numbers (no $).`;
+
+const VEHICLE_PROMPTS: Record<string, string> = {
+  document: `This is a US vehicle document photo (state registration card, insurance ID card, or inspection sticker / report). Return ONLY this JSON (null when not shown; never invent):
+{ "type": "registration" | "insurance" | "inspection" | "other", "plate": "plate number", "vin": "VIN", "make_model": "e.g. Ford Transit 250", "year": 2021, "expires": "YYYY-MM-DD (the expiration / valid-through / policy end date)" }`,
+  service: `These photos are from a vehicle service: a shop receipt / invoice and maybe a photo of the dashboard odometer. Return ONLY this JSON (null when not shown; never invent):
+{ "shop": "shop name", "date": "YYYY-MM-DD", "work": "short summary of the work done, e.g. Oil change + filter, Brake pads front", "is_oil_change": true|false, "cost": total paid as a number, "odometer": miles as an integer (from the receipt or the odometer photo) }`,
+  fuel: `This is a gas station receipt. Return ONLY this JSON (null when not shown; never invent):
+{ "vendor": "station name", "date": "YYYY-MM-DD", "gallons": number, "price_per_gal": number, "total": total paid as a number }`,
+  odometer: `This is a photo of a vehicle dashboard. Read the ODOMETER (total miles, not the trip meter). Return ONLY this JSON: { "odometer": integer or null }`,
+};
 
 const BEND_PROMPT = `An electrician describes a conduit bend (EMT, hand bender) in plain words, maybe in broken English or Macedonian.
 Pick the bend and the numbers for a calculator. Return ONLY this JSON, no other text:
@@ -617,6 +628,61 @@ Deno.serve(async (req) => {
       }
       const r = parseJson(answer) as Record<string, unknown>;
       return json({ receipt: { ...r, items: Array.isArray(r.items) ? r.items : [] } });
+    }
+
+    // ---------------------------------------------------------------- vehicle document / receipt / odometer photo (cheap model)
+    if (action === 'vehicle_scan') {
+      const kind = String(body.kind ?? '');
+      const prompt = VEHICLE_PROMPTS[kind];
+      if (!prompt) return json({ error: 'Unknown scan type' }, 400);
+      if (kind === 'document' && !isOwner) return json({ error: 'Only the owner can scan vehicle documents' }, 403);
+      // deno-lint-ignore no-explicit-any
+      const files: { data: string; mime: string }[] = (Array.isArray(body.files) ? body.files : []).slice(0, 2).map((f: any) => ({ data: String(f?.data ?? ''), mime: String(f?.mime ?? 'image/jpeg') }));
+      if (!files.length || files.some((f) => f.data.length < 100)) return json({ error: 'Add a photo' }, 400);
+      if (files.some((f) => f.data.length > 14_000_000)) return json({ error: 'The file is too big (10 MB max)' }, 400);
+      if (files.some((f) => f.mime !== 'application/pdf' && !/^image\/(png|jpe?g|webp|gif)$/.test(f.mime))) return json({ error: 'Use a photo (JPG, PNG) or a PDF' }, 400);
+      const today = new Date().toISOString().slice(0, 10);
+      const text = `${prompt}\nToday is ${today}.`;
+      let answer = '';
+      if (PROVIDER === 'openai') {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = files.map((f, i) => f.mime === 'application/pdf'
+          ? { type: 'input_file', filename: `file${i}.pdf`, file_data: `data:application/pdf;base64,${f.data}` }
+          : { type: 'input_image', image_url: `data:${f.mime};base64,${f.data}`, detail: 'high' });
+        content.push({ type: 'input_text', text });
+        let lastErr = '';
+        const models = [Deno.env.get('VEHICLE_MODEL'), 'gpt-6.1-terra', 'gpt-5-mini', 'gpt-5-nano', 'gpt-4.1-mini'];
+        for (const model of models.filter(Boolean) as string[]) {
+          const r = await fetch('https://api.openai.com/v1/responses', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+            body: JSON.stringify({
+              model, input: [{ role: 'user', content }], text: { format: { type: 'json_object' } },
+              ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}),
+            }),
+          });
+          const out = await r.json().catch(() => ({}));
+          if (r.ok) { answer = openaiText(out); break; }
+          lastErr = out?.error?.message ?? `HTTP ${r.status}`;
+          if (!/model|not found|does not exist|access/i.test(lastErr)) break;
+        }
+        if (!answer) return json({ error: lastErr || 'AI did not answer' }, 502);
+      } else {
+        // deno-lint-ignore no-explicit-any
+        const content: any[] = files.map((f) => f.mime === 'application/pdf'
+          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
+          : { type: 'image', source: { type: 'base64', media_type: f.mime, data: f.data } });
+        content.push({ type: 'text', text });
+        const r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          body: JSON.stringify({ model: Deno.env.get('VEHICLE_MODEL') || 'claude-haiku-5-5', max_tokens: 600, messages: [{ role: 'user', content }] }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) return json({ error: out?.error?.message ?? `HTTP ${r.status}` }, 502);
+        answer = (out.content ?? []).map((c: { text?: string }) => c.text ?? '').join('');
+      }
+      return json({ scan: parseJson(answer) });
     }
 
     // ---------------------------------------------------------------- conduit bend described in words -> calculator inputs (cheapest model)

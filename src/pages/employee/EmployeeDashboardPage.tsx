@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MyVanAlert } from '@/features/vehicles/MyVanAlert';
 import { Clock, Plus } from 'lucide-react';
 import { formatDuration, formatDate, formatTime, minutesBetween, currentWeekStart } from '@/lib/datetime';
 import { formatMoney } from '@/lib/money';
@@ -66,6 +67,8 @@ export function EmployeeDashboardPage() {
         </h1>
         <p className="mt-0.5 text-sm text-ink-muted">{formatDate(new Date(), timezone)}</p>
       </div>
+
+      <MyVanAlert />
 
       {/* Today hero card */}
       <div className="rounded-2xl bg-navy-900 p-5 shadow-card">

@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   FileStack,
   Ruler,
+  Truck,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/lib/database.types';
@@ -36,6 +37,7 @@ const OWNER_NAV: NavItem[] = [
   { to: '/app/timesheets', label: 'Timesheets', icon: CalendarCheck },
   { to: '/app/inspections', label: 'Inspections', icon: ClipboardCheck },
   { to: '/app/materials', label: 'Materials', icon: Package },
+  { to: '/app/vehicles', label: 'Vehicles', icon: Truck },
   { to: '/app/reports', label: 'Reports', icon: BarChart3 },
   { to: '/app/analysis', label: 'Analysis', icon: TrendingUp },
   { to: '/app/chat', label: 'Chat', icon: MessageSquare },
@@ -54,6 +56,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/profile', label: 'Profile', icon: User },                 // [8]
   { to: '/me/inspections', label: 'Inspections', icon: ClipboardCheck }, // [9]
   { to: '/me/bender', label: 'Pipe Bender', icon: Ruler },             // [10]
+  { to: '/me/vehicle', label: 'My Van', icon: Truck },                 // [11]
 ];
 
 export function navFor(role: Role): NavItem[] {

@@ -14,6 +14,7 @@ import { useEmployeeRates } from '@/hooks/useRates';
 import { useBids } from '@/hooks/useBids';
 import { useInspections } from '@/hooks/useInspections';
 import { useOwnerDashboard } from '@/hooks/useOwnerDashboard';
+import { useVehicleIssues, useVehicles, useVehicleServices, vehicleFlags } from '@/hooks/useVehicles';
 import { Avatar } from '@/components/ui/widgets';
 import { Button } from '@/components/ui/Button';
 import { OnboardingChecklist, type OnboardingStep } from '@/components/OnboardingChecklist';
@@ -46,6 +47,9 @@ export function OwnerDashboardPage() {
   const bids = useBids();
   const inspections = useInspections();
   const dash = useOwnerDashboard(rates.data);
+  const vehicles = useVehicles();
+  const vehicleServices = useVehicleServices();
+  const vehicleIssues = useVehicleIssues();
   const [scanOpen, setScanOpen] = useState(false);
 
   const companyWeekMinutes = Object.values(weeklyHours.data ?? {}).reduce((a, b) => a + b, 0);
@@ -142,6 +146,12 @@ export function OwnerDashboardPage() {
     const days = Math.round((Date.parse(u.sort.slice(0, 10)) - Date.parse(today)) / 86400000);
     const inDays = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
     todos.push({ key: `t${u.key}`, tag: 'IN', tone: days <= 3 ? 'red' : 'blue', title: u.title, sub: `${u.when} · ${inDays}`, to: u.to });
+  }
+
+  for (const v of vehicles.data ?? []) {
+    for (const f of vehicleFlags(v, vehicleServices.data ?? [], vehicleIssues.data ?? [])) {
+      todos.push({ key: `v${v.id}${f.key}`, tag: 'V', tone: f.tone === 'green' ? 'blue' : f.tone, title: `${v.name}: ${f.text}`, sub: [v.plate, v.driver?.full_name].filter(Boolean).join(' · '), to: '/app/vehicles' });
+    }
   }
 
   const sites = (jobSites.data ?? []).filter((s) => s.status === 'active' || s.status === 'planned' || (d?.sites[s.id]?.minutes ?? 0) > 0);

@@ -29,6 +29,8 @@ import { OwnerProfilePage } from '@/pages/owner/OwnerProfilePage';
 import { EmployeeDashboardPage } from '@/pages/employee/EmployeeDashboardPage';
 import { MyTimeEntriesPage } from '@/pages/employee/MyTimeEntriesPage';
 import { BenderPage } from '@/pages/employee/BenderPage';
+import { MyVehiclePage } from '@/pages/employee/MyVehiclePage';
+import { VehiclesPage } from '@/pages/owner/VehiclesPage';
 import { MyTimesheetsPage } from '@/pages/employee/MyTimesheetsPage';
 import { EmployeeJobSitesPage } from '@/pages/employee/EmployeeJobSitesPage';
 import { EmployeeProfilePage } from '@/pages/employee/EmployeeProfilePage';
@@ -85,6 +87,7 @@ const router = createBrowserRouter([
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <MaterialsPage /> },
+                  { path: 'vehicles', element: <VehiclesPage /> },
                   { path: 'reports', element: <ReportsPage /> },
                   { path: 'live-hours', element: <LiveHoursPage /> },
                   { path: 'analysis', element: <AnalysisPage /> },
@@ -114,6 +117,7 @@ const router = createBrowserRouter([
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <EmployeeMaterialsPage /> },
                   { path: 'bender', element: <BenderPage /> },
+                  { path: 'vehicle', element: <MyVehiclePage /> },
                   { path: 'stats', element: <EmployeeStatsPage /> },
                   { path: 'profile', element: <EmployeeProfilePage /> },
                 ],
