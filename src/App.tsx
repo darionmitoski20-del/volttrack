@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { RouteError } from '@/components/RouteError';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ProtectedRoute, RequireCompany, RoleRoute } from '@/routes/guards';
 import { AppShell } from '@/components/layout/AppShell';
@@ -52,7 +53,7 @@ function HomeRedirect() {
 
 const router = createBrowserRouter([
   // Public / auth routes
-  { path: '/signin', element: <SignIn /> },
+  { path: '/signin', element: <SignIn />, errorElement: <RouteError /> },
   { path: '/create-company', element: <CreateCompany /> },
   { path: '/reset-password', element: <ResetPassword /> },
   { path: '/accept-invitation', element: <AcceptInvitation /> },
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
   // Authenticated routes
   {
     element: <ProtectedRoute />,
+    errorElement: <RouteError />,
     children: [
       {
         element: <RequireCompany />,
