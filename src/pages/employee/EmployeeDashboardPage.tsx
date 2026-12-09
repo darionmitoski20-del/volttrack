@@ -63,7 +63,6 @@ export function EmployeeDashboardPage() {
         : '0m';
 
   const firstName = (profile?.full_name ?? '').split(' ')[0] || 'there';
-  const initials = (profile?.full_name ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: timezone }));
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const weekPct = Math.min(100, Math.round(((s?.weekMinutes ?? 0) / (40 * 60)) * 100));
@@ -85,9 +84,8 @@ export function EmployeeDashboardPage() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-ink-muted">{formatDate(new Date(), timezone)}</p>
-          <h1 className="mt-0.5 truncate text-[26px] font-extrabold tracking-tight text-ink">{hello}, {firstName}</h1>
+          <h1 className="mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight text-ink sm:text-[26px]">{hello}, {firstName}</h1>
         </div>
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy-900 text-[15px] font-bold text-white lg:hidden">{initials}</div>
       </div>
 
       {/* Today */}
