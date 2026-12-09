@@ -11,15 +11,15 @@ import type { NavItem } from './nav';
 
 // what each page is, in a few words (shown under the name)
 const SUB: Record<string, string> = {
-  '/me/time-entries': 'Every shift', '/me/timesheets': 'Send your week', '/me/calendar': 'Month view',
-  '/me/job-sites': 'Where you work', '/me/inspections': 'Upcoming', '/me/stats': 'Your month',
-  '/me/materials': 'Receipts', '/me/bender': 'Offsets, saddles', '/me/vehicle': 'Dates, service',
-  '/app/live-hours': 'Who is working', '/app/bids': 'Due dates', '/app/timesheets': 'Approve weeks',
-  '/app/inspections': 'Schedule', '/app/materials': 'Receipts, costs', '/app/vehicles': 'Vans, dates',
+  '/me/time-entries': 'Shifts', '/me/timesheets': 'Send week', '/me/calendar': 'Month',
+  '/me/job-sites': 'Your sites', '/me/inspections': 'Upcoming', '/me/stats': 'Your month',
+  '/me/materials': 'Receipts', '/me/bender': 'Offsets', '/me/vehicle': 'Dates',
+  '/app/live-hours': 'Working now', '/app/bids': 'Due dates', '/app/timesheets': 'Approve',
+  '/app/inspections': 'Schedule', '/app/materials': 'Receipts', '/app/vehicles': 'Vans',
   '/app/reports': 'Export', '/app/analysis': 'Trends', '/app/chat': 'Team chat', '/app/settings': 'Company',
 };
 // which group a page goes in; anything not listed goes to the first group
-const TOOLS = new Set(['/me/materials', '/me/bender', '/me/vehicle', '/app/materials', '/app/vehicles', '/app/reports', '/app/analysis', '/app/chat', '/app/settings']);
+const TOOLS = new Set(['/me/materials', '/me/bender', '/me/vehicle', '/app/reports', '/app/analysis', '/app/chat', '/app/settings']);
 
 /** "More" on phones: a sheet from the bottom with tiles in 3 columns. */
 export function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () => void }) {
@@ -51,8 +51,8 @@ export function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () =>
               {list.map((i) => {
                 const st = status[i.to];
                 return (
-                  <Link key={i.to} to={i.to} className="flex min-h-[84px] flex-col justify-between rounded-[18px] bg-white px-3 py-3.5 active:bg-navy-50">
-                    <b className="text-[15px] font-bold leading-tight text-ink">{i.label}</b>
+                  <Link key={i.to} to={i.to} className="flex min-h-[84px] min-w-0 flex-col justify-between gap-1 rounded-[18px] bg-white px-2.5 py-3 active:bg-navy-50 min-[380px]:px-3">
+                    <b className="text-[13.5px] font-bold leading-tight text-ink [overflow-wrap:anywhere] min-[380px]:text-[15px]">{i.label}</b>
                     <span className={cn('truncate text-xs', st?.warn ? 'font-semibold text-amber-700' : 'text-ink-muted')}>{st?.text ?? SUB[i.to] ?? ''}</span>
                   </Link>
                 );
@@ -87,9 +87,9 @@ function useStatus(isOwner: boolean): Record<string, { text: string; warn?: bool
     const n = submitted.data?.length ?? 0;
     if (n) out['/app/timesheets'] = { text: `${n} to approve`, warn: true };
     const due = (vehicles.data ?? []).reduce((s, v) => s + vehicleFlags(v, services.data ?? [], issues.data ?? []).length, 0);
-    if (due) out['/app/vehicles'] = { text: `${due} due soon`, warn: true };
+    if (due) out['/app/vehicles'] = { text: `${due} due`, warn: true };
   } else {
-    if (summary.data) out['/me/time-entries'] = { text: `${formatDuration(summary.data.weekMinutes)} this week` };
+    if (summary.data) out['/me/time-entries'] = { text: `${formatDuration(summary.data.weekMinutes)} week` };
     const van = (vehicles.data ?? []).find((v) => v.driver_id === userId);
     const f = van ? vehicleFlags(van, services.data ?? [])[0] : undefined;
     if (f) out['/me/vehicle'] = { text: f.text.replace(/^Oil change/, 'Oil'), warn: true };
