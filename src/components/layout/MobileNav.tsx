@@ -37,7 +37,7 @@ export function MobileNav() {
                 <span className="mt-0.5 text-[11px] font-medium text-ink-muted">Add</span>
               </div>
               <BottomLink item={items[5]} badge />
-              <BottomLink item={items[8]} />
+              <BottomLink item={byPath('/me/ask')} />
             </>
           ) : (
             <>

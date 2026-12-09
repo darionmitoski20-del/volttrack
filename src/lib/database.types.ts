@@ -500,6 +500,28 @@ export interface CompanyBilling {
   updated_at: string;
 }
 
+export interface AiChat {
+  id: string;
+  company_id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiMessage {
+  id: string;
+  chat_id: string;
+  user_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  image_path: string | null;
+  voice: boolean;
+  created_at: string;
+}
+
+export interface AiUsageDaily { user_id: string; company_id: string; day: string; questions: number; photos: number }
+
 export interface Vehicle {
   id: string;
   company_id: string;
@@ -642,6 +664,9 @@ export interface Database {
       inspections: TableDef<Inspection>;
       bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
+      ai_chats: TableDef<AiChat>;
+      ai_messages: TableDef<AiMessage>;
+      ai_usage_daily: TableDef<AiUsageDaily>;
       vehicles: TableDef<Vehicle>;
       vehicle_services: TableDef<VehicleService>;
       vehicle_expenses: TableDef<VehicleExpense>;

@@ -17,6 +17,7 @@ import {
   FileStack,
   Ruler,
   Truck,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/lib/database.types';
@@ -30,6 +31,7 @@ export interface NavItem {
 
 const OWNER_NAV: NavItem[] = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/app/ask', label: 'Ask Volt', icon: Sparkles },
   { to: '/app/employees', label: 'Employees', icon: Users },
   { to: '/app/live-hours', label: 'Live Hours', icon: Zap },
   { to: '/app/job-sites', label: 'Job Sites', icon: MapPin },
@@ -57,6 +59,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/inspections', label: 'Inspections', icon: ClipboardCheck }, // [9]
   { to: '/me/bender', label: 'Pipe Bender', icon: Ruler },             // [10]
   { to: '/me/vehicle', label: 'My Van', icon: Truck },                 // [11]
+  { to: '/me/ask', label: 'Ask Volt', icon: Sparkles },                // [12]
 ];
 
 export function navFor(role: Role): NavItem[] {

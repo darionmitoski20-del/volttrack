@@ -7,6 +7,7 @@
 //   action "ask"       (member) : asks a question about the plan (background)
 //   action "poll_ask"  (member) : checks a question and saves the answer
 //   action "parse_receipt" (member): reads a store receipt photo / PDF into material lines
+//   action "assistant"     (member): Ask Volt assistant (company data + electrical help, read-only)
 //   action "vehicle_scan"  (member): reads a vehicle document, shop receipt, fuel receipt or odometer photo (cheap model)
 //   no action, images  (owner)  : reads legend / schedule page images (returns JSON)
 //
@@ -322,6 +323,348 @@ async function punchContent(blob: Blob, name: string, type: string): Promise<{ k
   return { kind: 'text', data: raw.slice(0, 60000), mime: 'text/plain' };
 }
 
+// ---- Ask Volt: electrical calculators (the model calls these; it never does the math itself) ----
+
+const AWG = ['14', '12', '10', '8', '6', '4', '3', '2', '1', '1/0', '2/0', '3/0', '4/0'];
+// NEC Chapter 9 Table 8, DC resistance, ohm per 1000 ft (uncoated copper / aluminum)
+const R_CU: Record<string, number> = { '14': 3.07, '12': 1.93, '10': 1.21, '8': 0.764, '6': 0.491, '4': 0.308, '3': 0.245, '2': 0.194, '1': 0.154, '1/0': 0.122, '2/0': 0.0967, '3/0': 0.0766, '4/0': 0.0608 };
+const R_AL: Record<string, number> = { '12': 3.18, '10': 2.0, '8': 1.26, '6': 0.808, '4': 0.508, '3': 0.403, '2': 0.319, '1': 0.253, '1/0': 0.201, '2/0': 0.159, '3/0': 0.126, '4/0': 0.1 };
+// 75°C ampacity (Table 310.16), with the small-conductor limits of 240.4(D)
+const AMP_CU: Record<string, number> = { '14': 15, '12': 20, '10': 30, '8': 50, '6': 65, '4': 85, '3': 100, '2': 115, '1': 130, '1/0': 150, '2/0': 175, '3/0': 200, '4/0': 230 };
+const AMP_AL: Record<string, number> = { '12': 15, '10': 25, '8': 40, '6': 50, '4': 65, '3': 75, '2': 90, '1': 100, '1/0': 120, '2/0': 135, '3/0': 155, '4/0': 180 };
+// Chapter 9 Table 5, THHN/THWN-2 area in sq in
+const THHN: Record<string, number> = { '14': 0.0097, '12': 0.0133, '10': 0.0211, '8': 0.0366, '6': 0.0507, '4': 0.0824, '3': 0.0973, '2': 0.1158, '1': 0.1562, '1/0': 0.1855, '2/0': 0.2223, '3/0': 0.2679, '4/0': 0.3237 };
+// Chapter 9 Table 4, total internal area (100%) in sq in
+const RACEWAY: Record<string, Record<string, number>> = {
+  EMT: { '1/2': 0.304, '3/4': 0.533, '1': 0.864, '1-1/4': 1.496, '1-1/2': 2.036, '2': 3.356, '2-1/2': 5.858, '3': 8.846, '4': 14.753 },
+  PVC40: { '1/2': 0.285, '3/4': 0.508, '1': 0.832, '1-1/4': 1.453, '1-1/2': 1.986, '2': 3.291, '2-1/2': 4.695, '3': 7.268, '4': 12.554 },
+};
+const TRADE = ['1/2', '3/4', '1', '1-1/4', '1-1/2', '2', '2-1/2', '3', '4'];
+// 314.16(B) volume allowance per conductor, cu in
+const BOX_VOL: Record<string, number> = { '18': 1.5, '16': 1.75, '14': 2.0, '12': 2.25, '10': 2.5, '8': 3.0, '6': 5.0 };
+const BREAKERS = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600];
+
+const normAwg = (s: unknown) => String(s ?? '').toLowerCase().replace(/awg|#|\s|copper|cu|thhn/g, '').replace(/^0$/, '1/0').replace(/^00$/, '2/0').replace(/^000$/, '3/0').replace(/^0000$/, '4/0');
+const normTrade = (s: unknown) => String(s ?? '').replace(/["\s]|inch|in\b/gi, '').replace(/^1\.25$/, '1-1/4').replace(/^1\.5$/, '1-1/2').replace(/^2\.5$/, '2-1/2').replace(/^0?\.5$/, '1/2').replace(/^0?\.75$/, '3/4').replace(/^1 1\//, '1-1/');
+const deratePct = (n: number) => (n <= 3 ? 100 : n <= 6 ? 80 : n <= 9 ? 70 : n <= 20 ? 50 : n <= 30 ? 45 : n <= 40 ? 40 : 35);
+
+// deno-lint-ignore no-explicit-any
+function calcVoltageDrop(a: any) {
+  const amps = Number(a.amps), len = Number(a.length_ft), volts = Number(a.volts ?? 120);
+  const phase = Number(a.phase ?? 1) === 3 ? 3 : 1;
+  const al = /al/i.test(String(a.material ?? 'cu'));
+  const maxPct = Number(a.max_percent ?? 3);
+  if (!(amps > 0 && len > 0 && volts > 0)) return { error: 'Need amps, one-way length in feet and voltage.' };
+  const R = al ? R_AL : R_CU, AMP = al ? AMP_AL : AMP_CU;
+  const k = phase === 3 ? Math.sqrt(3) : 2;
+  const rows = AWG.filter((w) => R[w] != null).map((w) => {
+    const vd = (k * len * amps * R[w]!) / 1000;
+    return { wire: `#${w} ${al ? 'AL' : 'CU'}`, volts_drop: +vd.toFixed(2), percent: +((vd / volts) * 100).toFixed(2), ampacity_75C: AMP[w]!, ampacity_ok: AMP[w]! >= amps };
+  });
+  const best = rows.find((r) => r.ampacity_ok && r.percent <= maxPct);
+  const asked = a.wire ? rows.find((r) => r.wire.startsWith(`#${normAwg(a.wire)} `)) ?? null : null;
+  return {
+    inputs: { amps, length_ft_one_way: len, volts, phase, material: al ? 'aluminum' : 'copper', max_percent: maxPct },
+    recommended: best?.wire ?? 'larger than 4/0 or parallel runs — ask the foreman',
+    asked_wire: asked, table: rows.slice(0, 8),
+    note: 'Resistance from NEC Ch.9 Table 8, ampacity 75°C Table 310.16 with 240.4(D). 3% branch / 5% total is the NEC informational note target.',
+  };
+}
+
+// deno-lint-ignore no-explicit-any
+function calcConduitFill(a: any) {
+  const type = /pvc/i.test(String(a.conduit_type ?? 'EMT')) ? 'PVC40' : 'EMT';
+  const size = normTrade(a.trade_size ?? '3/4');
+  const area = RACEWAY[type]![size];
+  if (!area) return { error: `Unknown ${type} size ${a.trade_size}. Sizes: ${TRADE.join(', ')}` };
+  // deno-lint-ignore no-explicit-any
+  const wires: { size: string; count: number }[] = (Array.isArray(a.wires) ? a.wires : []).map((w: any) => ({ size: normAwg(w.size), count: Math.max(0, Math.round(Number(w.count) || 0)) })).filter((w: { size: string; count: number }) => THHN[w.size] && w.count > 0);
+  if (!wires.length && a.wire_size) {
+    const w = normAwg(a.wire_size);
+    if (!THHN[w]) return { error: `Unknown wire size ${a.wire_size}` };
+    const max40 = Math.floor((area * 0.4) / THHN[w]!);
+    return { conduit: `${size}" ${type}`, wire: `#${w} THHN`, max_wires: max40, fill_rule: '40% for 3 or more wires (Ch.9 Table 1)', derating_if_all_current_carrying: `${deratePct(max40)}%` };
+  }
+  if (!wires.length) return { error: 'Give the wires (size and count) or one wire size.' };
+  const n = wires.reduce((s, w) => s + w.count, 0);
+  const used = wires.reduce((s, w) => s + w.count * THHN[w.size]!, 0);
+  const limit = n === 1 ? 0.53 : n === 2 ? 0.31 : 0.4;
+  return {
+    conduit: `${size}" ${type}`, wires: wires.map((w) => `${w.count} × #${w.size} THHN`).join(', '),
+    fill_percent: +((used / area) * 100).toFixed(1), allowed_percent: limit * 100, ok: used <= area * limit,
+    smallest_ok: TRADE.find((t) => RACEWAY[type]![t] != null && used <= RACEWAY[type]![t]! * limit) ?? 'over 4"',
+    derating_if_all_current_carrying: `${deratePct(n)}%`,
+  };
+}
+
+// deno-lint-ignore no-explicit-any
+function calcBoxFill(a: any) {
+  // deno-lint-ignore no-explicit-any
+  const cond: { size: string; count: number }[] = (Array.isArray(a.conductors) ? a.conductors : []).map((c: any) => ({ size: normAwg(c.size), count: Math.max(0, Math.round(Number(c.count) || 0)) })).filter((c: { size: string }) => BOX_VOL[c.size]);
+  if (!cond.length) return { error: 'Give the insulated conductors entering the box (size and count).' };
+  const largest = cond.reduce((m, c) => (BOX_VOL[c.size]! > BOX_VOL[m]! ? c.size : m), cond[0]!.size);
+  const lines: string[] = [];
+  let vol = 0;
+  for (const c of cond) { vol += c.count * BOX_VOL[c.size]!; lines.push(`${c.count} × #${c.size} = ${(c.count * BOX_VOL[c.size]!).toFixed(2)}`); }
+  const devices = Math.max(0, Math.round(Number(a.devices) || 0));
+  if (devices) { vol += devices * 2 * BOX_VOL[largest]!; lines.push(`${devices} device yoke(s) × 2 × ${BOX_VOL[largest]} = ${(devices * 2 * BOX_VOL[largest]!).toFixed(2)}`); }
+  if (a.has_ground !== false) { const g = BOX_VOL[normAwg(a.ground_size ?? largest)] ?? BOX_VOL[largest]!; vol += g; lines.push(`all grounds = ${g}`); }
+  if (a.internal_clamps) { vol += BOX_VOL[largest]!; lines.push(`internal clamps = ${BOX_VOL[largest]}`); }
+  const fit = Math.max(0, Math.round(Number(a.fixture_studs) || 0));
+  if (fit) { vol += fit * BOX_VOL[largest]!; lines.push(`${fit} fixture stud/hickey = ${(fit * BOX_VOL[largest]!).toFixed(2)}`); }
+  const box = Number(a.box_volume_in3);
+  return { required_in3: +vol.toFixed(2), breakdown: lines, box_in3: box > 0 ? box : null, ok: box > 0 ? box >= vol : null, rule: 'NEC 314.16(B)' };
+}
+
+// deno-lint-ignore no-explicit-any
+function calcPanelLoad(a: any) {
+  // deno-lint-ignore no-explicit-any
+  const loads: { name: string; va: number; continuous: boolean }[] = (Array.isArray(a.loads) ? a.loads : []).map((l: any) => ({ name: String(l.name ?? 'load'), va: Number(l.va) || (Number(l.amps) || 0) * (Number(l.volts) || Number(a.volts) || 120), continuous: !!l.continuous })).filter((l: { va: number }) => l.va > 0);
+  if (!loads.length) return { error: 'Give the loads (VA or amps each, and which are continuous).' };
+  const volts = Number(a.volts ?? 240), phase = Number(a.phase ?? 1) === 3 ? 3 : 1;
+  const total = loads.reduce((s, l) => s + l.va, 0);
+  const design = loads.reduce((s, l) => s + l.va * (l.continuous ? 1.25 : 1), 0);
+  const amps = phase === 3 ? design / (volts * Math.sqrt(3)) : design / volts;
+  return {
+    total_va: Math.round(total), design_va_with_125pct_continuous: Math.round(design), volts, phase, amps: +amps.toFixed(1),
+    next_standard_breaker: BREAKERS.find((b) => b >= amps) ?? 'over 600A',
+    note: 'Simple sum with 125% on continuous loads. A full service calc (Article 220 demand factors) can come out lower.',
+  };
+}
+
+const ASK_TOOLS = [
+  { type: 'function', name: 'voltage_drop', description: 'Wire size and voltage drop for a circuit. Use for any "what wire size", "voltage drop", "how far can I run" question.',
+    parameters: { type: 'object', properties: { amps: { type: 'number', description: 'load amps' }, length_ft: { type: 'number', description: 'one-way length in feet' }, volts: { type: 'number' }, phase: { type: 'number', enum: [1, 3] }, material: { type: 'string', enum: ['cu', 'al'] }, wire: { type: 'string', description: 'wire size the user asked about, e.g. 12' }, max_percent: { type: 'number' } }, required: ['amps', 'length_ft', 'volts'] } },
+  { type: 'function', name: 'conduit_fill', description: 'How many THHN wires fit in EMT or PVC conduit, or the fill % of a given set of wires.',
+    parameters: { type: 'object', properties: { conduit_type: { type: 'string', enum: ['EMT', 'PVC40'] }, trade_size: { type: 'string', description: 'e.g. 3/4' }, wire_size: { type: 'string', description: 'one wire size to get the max count' }, wires: { type: 'array', items: { type: 'object', properties: { size: { type: 'string' }, count: { type: 'number' } } } } }, required: ['trade_size'] } },
+  { type: 'function', name: 'box_fill', description: 'Box fill: required cubic inches for a device box.',
+    parameters: { type: 'object', properties: { conductors: { type: 'array', items: { type: 'object', properties: { size: { type: 'string' }, count: { type: 'number' } } } }, devices: { type: 'number' }, has_ground: { type: 'boolean' }, ground_size: { type: 'string' }, internal_clamps: { type: 'boolean' }, fixture_studs: { type: 'number' }, box_volume_in3: { type: 'number' } }, required: ['conductors'] } },
+  { type: 'function', name: 'panel_load', description: 'Simple panel / feeder load: total VA, amps and next standard breaker size.',
+    parameters: { type: 'object', properties: { loads: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, va: { type: 'number' }, amps: { type: 'number' }, volts: { type: 'number' }, continuous: { type: 'boolean' } } } }, volts: { type: 'number' }, phase: { type: 'number', enum: [1, 3] } }, required: ['loads'] } },
+];
+
+// deno-lint-ignore no-explicit-any
+function runAskTool(name: string, args: any): unknown {
+  try {
+    if (name === 'voltage_drop') return calcVoltageDrop(args);
+    if (name === 'conduit_fill') return calcConduitFill(args);
+    if (name === 'box_fill') return calcBoxFill(args);
+    if (name === 'panel_load') return calcPanelLoad(args);
+    return { error: 'unknown tool' };
+  } catch (e) { return { error: String(e) }; }
+}
+
+// ---- Ask Volt: what the assistant may see ----
+
+const fmtMin = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`;
+const dayKey = (d: Date, tz: string) => d.toLocaleDateString('en-CA', { timeZone: tz });
+function weekStartKey(today: string) {
+  const d = new Date(`${today}T12:00:00Z`);
+  const dow = (d.getUTCDay() + 6) % 7; // Monday = 0
+  d.setUTCDate(d.getUTCDate() - dow);
+  return d.toISOString().slice(0, 10);
+}
+const addDays = (key: string, n: number) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// deno-lint-ignore no-explicit-any
+const minutesOf = (e: any, now: number) => Math.max(0, ((e.clock_out ? Date.parse(e.clock_out) : now) - Date.parse(e.clock_in)) / 60000);
+
+// deno-lint-ignore no-explicit-any
+function installSummary(result: any, cap = 2500): string {
+  const el = result?.electrical ?? result ?? {};
+  // deno-lint-ignore no-explicit-any
+  const rows = (Array.isArray(el.install) ? el.install : []).map((r: any) => `${r.device ?? r.symbol ?? '?'}: ${r.mount_height ?? 'height not on plan'}${r.spec ? ` · ${r.spec}` : ''}${r.count ? ` · ${r.count} pcs` : ''}`);
+  const notes = (Array.isArray(el.general_notes) ? el.general_notes : []).slice(0, 12).map((n: unknown) => `note: ${String(n)}`);
+  return [...rows, ...notes].join('\n').slice(0, cap);
+}
+
+// deno-lint-ignore no-explicit-any
+async function askContext(admin: any, companyId: string, userId: string, isOwner: boolean, tz: string): Promise<string> {
+  const now = Date.now();
+  const today = dayKey(new Date(), tz);
+  const wk = weekStartKey(today);
+  const lastWk = addDays(wk, -7);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const lastMonthStart = (() => { const d = new Date(`${monthStart}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
+  const since = new Date(`${lastMonthStart}T00:00:00Z`).getTime() - 86400000;
+  const out: string[] = [`Today: ${today} (${new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: tz })}). Week starts Monday ${wk}.`];
+
+  const [{ data: sites }, { data: members }] = await Promise.all([
+    admin.from('job_sites').select('id, name, status, address, client_name, budget_amount, start_date, end_date').eq('company_id', companyId),
+    admin.from('company_members').select('user_id, role, status, profile:profiles(full_name)').eq('company_id', companyId).eq('status', 'active'),
+  ]);
+  // deno-lint-ignore no-explicit-any
+  const siteName = new Map<string, string>((sites ?? []).map((s: any) => [s.id, s.name]));
+  // deno-lint-ignore no-explicit-any
+  const person = new Map<string, string>((members ?? []).map((m: any) => [m.user_id, m.profile?.full_name ?? 'Unknown']));
+
+  let mySites: string[] = [];
+  if (!isOwner) {
+    const [{ data: asg }, { data: openE }] = await Promise.all([
+      admin.from('job_site_assignments').select('job_site_id').eq('company_id', companyId).eq('employee_id', userId),
+      admin.from('time_entries').select('job_site_id').eq('company_id', companyId).eq('employee_id', userId).is('clock_out', null),
+    ]);
+    // deno-lint-ignore no-explicit-any
+    mySites = [...new Set([...(asg ?? []).map((a: any) => a.job_site_id), ...(openE ?? []).map((e: any) => e.job_site_id)])];
+  }
+  // deno-lint-ignore no-explicit-any
+  const visibleSites = (sites ?? []).filter((s: any) => isOwner || mySites.includes(s.id));
+  const siteIds = visibleSites.map((s: { id: string }) => s.id);
+
+  // ---- hours
+  let te = admin.from('time_entries').select('employee_id, job_site_id, clock_in, clock_out').eq('company_id', companyId).gte('clock_in', new Date(since).toISOString()).limit(8000);
+  if (!isOwner) te = te.eq('employee_id', userId);
+  const { data: entries } = await te;
+  const { data: rates } = isOwner ? await admin.from('employee_rates').select('user_id, hourly_rate').eq('company_id', companyId) : { data: [] };
+  // deno-lint-ignore no-explicit-any
+  const rate = new Map<string, number>((rates ?? []).map((r: any) => [r.user_id, Number(r.hourly_rate)]));
+  type Agg = { week: number; last: number; month: number; lastMonth: number; today: number; days: number[] };
+  const per = new Map<string, Agg>();
+  const perSite = new Map<string, { week: number; month: number; lastMonth: number; laborMonth: number; laborLastMonth: number }>();
+  const onClock: string[] = [];
+  for (const e of entries ?? []) {
+    const day = dayKey(new Date(e.clock_in), tz);
+    const m = minutesOf(e, now);
+    const a = per.get(e.employee_id) ?? { week: 0, last: 0, month: 0, lastMonth: 0, today: 0, days: [0, 0, 0, 0, 0, 0, 0] };
+    const s = perSite.get(e.job_site_id) ?? { week: 0, month: 0, lastMonth: 0, laborMonth: 0, laborLastMonth: 0 };
+    const cost = (m / 60) * (rate.get(e.employee_id) ?? 0);
+    if (day >= wk) { a.week += m; s.week += m; const i = Math.round((Date.parse(day) - Date.parse(wk)) / 86400000); if (i >= 0 && i < 7) a.days[i]! += m; }
+    else if (day >= lastWk) a.last += m;
+    if (day >= monthStart) { a.month += m; s.month += m; s.laborMonth += cost; }
+    else if (day >= lastMonthStart) { a.lastMonth += m; s.lastMonth += m; s.laborLastMonth += cost; }
+    if (day === today) a.today += m;
+    if (!e.clock_out) onClock.push(`${person.get(e.employee_id) ?? '?'} at ${siteName.get(e.job_site_id) ?? '?'} since ${new Date(e.clock_in).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz })}`);
+    per.set(e.employee_id, a); perSite.set(e.job_site_id, s);
+  }
+  const D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  if (isOwner) {
+    out.push('\nHOURS per employee (this week | last week | this month | last month; overtime over 40h/week):');
+    for (const [uid, name] of person) {
+      const a = per.get(uid);
+      if (!a) { out.push(`- ${name}: no hours`); continue; }
+      out.push(`- ${name}: ${fmtMin(a.week)} | ${fmtMin(a.last)} | ${fmtMin(a.month)} | ${fmtMin(a.lastMonth)}${a.week > 2400 ? ` · OT ${fmtMin(a.week - 2400)}` : ''}${rate.get(uid) ? ` · rate $${rate.get(uid)}/h` : ''}`);
+    }
+    out.push(`On the clock now: ${onClock.join('; ') || 'nobody'}`);
+  } else {
+    const a = per.get(userId) ?? { week: 0, last: 0, month: 0, lastMonth: 0, today: 0, days: [0, 0, 0, 0, 0, 0, 0] };
+    out.push(`\nMY HOURS: today ${fmtMin(a.today)}, this week ${fmtMin(a.week)} (${a.days.map((m, i) => `${D[i]} ${fmtMin(m)}`).join(', ')}), last week ${fmtMin(a.last)}, this month ${fmtMin(a.month)}, last month ${fmtMin(a.lastMonth)}.${onClock.length ? ` Clocked in now: ${onClock[0]}.` : ' Not clocked in now.'}`);
+  }
+
+  // ---- materials
+  const { data: mats } = await admin.from('materials').select('job_site_id, name, quantity, unit, price, description, created_at').eq('company_id', companyId).gte('created_at', new Date(since).toISOString()).order('created_at', { ascending: false }).limit(1500);
+  const matSite = new Map<string, { month: number; lastMonth: number; receipts: Set<string> }>();
+  for (const m of mats ?? []) {
+    const day = dayKey(new Date(m.created_at), tz);
+    const v = (Number(m.price) || 0) * (Number(m.quantity) || 1);
+    const s = matSite.get(m.job_site_id) ?? { month: 0, lastMonth: 0, receipts: new Set<string>() };
+    if (day >= monthStart) s.month += v; else if (day >= lastMonthStart) s.lastMonth += v;
+    matSite.set(m.job_site_id, s);
+  }
+  const seen = new Set<string>();
+  const priceLines: string[] = [];
+  for (const m of mats ?? []) {
+    const key = String(m.name).toLowerCase();
+    if (seen.has(key) || m.price == null) continue;
+    seen.add(key);
+    priceLines.push(`- ${m.name}: $${Number(m.price).toFixed(2)}/${m.unit} · ${dayKey(new Date(m.created_at), tz)} · ${siteName.get(m.job_site_id) ?? ''}${m.description ? ` · ${String(m.description).slice(0, 60)}` : ''}`);
+    if (priceLines.length >= 120) break;
+  }
+
+  // ---- job sites
+  out.push(`\nJOB SITES${isOwner ? '' : ' (only the ones I am on)'}:`);
+  // deno-lint-ignore no-explicit-any
+  for (const s of visibleSites as any[]) {
+    const h = perSite.get(s.id); const mt = matSite.get(s.id);
+    const base = `- ${s.name} [${s.status}]${s.address ? ` · ${s.address}` : ''}${s.client_name ? ` · client ${s.client_name}` : ''} · link /${isOwner ? 'app' : 'me'}/job-sites${isOwner ? `/${s.id}` : ''}`;
+    out.push(isOwner
+      ? `${base} · hours this week ${fmtMin(h?.week ?? 0)}, this month ${fmtMin(h?.month ?? 0)}, last month ${fmtMin(h?.lastMonth ?? 0)} · labor this month $${Math.round(h?.laborMonth ?? 0)}, last month $${Math.round(h?.laborLastMonth ?? 0)} · material this month $${Math.round(mt?.month ?? 0)}, last month $${Math.round(mt?.lastMonth ?? 0)}${s.budget_amount ? ` · budget $${s.budget_amount}` : ''}`
+      : base);
+  }
+
+  // ---- punch, inspections
+  if (siteIds.length) {
+    const [{ data: punch }, { data: insp }] = await Promise.all([
+      admin.from('plan_issues').select('job_site_id, sheet, note, status, created_at, fixed_at').eq('company_id', companyId).in('job_site_id', siteIds).order('created_at', { ascending: false }).limit(400),
+      admin.from('inspections').select('job_site_id, type, inspection_date, inspection_time, inspector, status').eq('company_id', companyId).in('job_site_id', siteIds).gte('inspection_date', addDays(today, -14)).order('inspection_date').limit(60),
+    ]);
+    // deno-lint-ignore no-explicit-any
+    const open = (punch ?? []).filter((p: any) => p.status !== 'fixed');
+    // deno-lint-ignore no-explicit-any
+    const fixedWeek = (punch ?? []).filter((p: any) => p.status === 'fixed' && p.fixed_at && dayKey(new Date(p.fixed_at), tz) >= wk).length;
+    out.push(`\nPUNCH: ${open.length} open, ${fixedWeek} fixed this week.`);
+    for (const p of open.slice(0, 40)) out.push(`- ${siteName.get(p.job_site_id)} · sheet ${p.sheet} · ${p.note ?? '(no note)'} · open ${Math.round((now - Date.parse(p.created_at)) / 86400000)} days`);
+    out.push(`\nINSPECTIONS (from 2 weeks ago on):`);
+    for (const i of insp ?? []) out.push(`- ${i.inspection_date}${i.inspection_time ? ` ${String(i.inspection_time).slice(0, 5)}` : ''} · ${i.type} · ${siteName.get(i.job_site_id)} · ${i.status}${i.inspector ? ` · ${i.inspector}` : ''}`);
+    if (!(insp ?? []).length) out.push('- none');
+
+    // ---- plans (what to install / heights / general notes) from the latest finished AI reading of each site
+    const { data: vers } = await admin.from('plan_versions').select('id, job_site_id, n').eq('company_id', companyId).in('job_site_id', siteIds).order('n', { ascending: false });
+    const latest = new Map<string, string>();
+    // deno-lint-ignore no-explicit-any
+    for (const v of (vers ?? []) as any[]) if (!latest.has(v.job_site_id)) latest.set(v.job_site_id, v.id);
+    if (latest.size) {
+      const { data: reps } = await admin.from('plan_ai_pages').select('version_id, job_site_id, result').in('version_id', [...latest.values()]).eq('page', 0).eq('status', 'done');
+      let budget = 9000;
+      for (const r of reps ?? []) {
+        const txt = installSummary(r.result, Math.min(3000, budget));
+        if (!txt) continue;
+        out.push(`\nPLAN for ${siteName.get(r.job_site_id)} (from the AI plan reading):\n${txt}`);
+        budget -= txt.length;
+        if (budget < 500) break;
+      }
+    }
+  }
+
+  // ---- owner only: bids, timesheets, vehicles
+  if (isOwner) {
+    const [{ data: bids }, { data: ts }, { data: vans }, { data: vIssues }] = await Promise.all([
+      admin.from('bids').select('job_site_id, gc_name, status, due_at, walkthrough_at, amount').eq('company_id', companyId).in('status', ['invited', 'estimating', 'submitted']).limit(40),
+      admin.from('timesheets').select('employee_id, week_start, status').eq('company_id', companyId).eq('status', 'submitted').limit(40),
+      admin.from('vehicles').select('id, name, plate, driver_id, reg_expires, ins_expires, insp_expires').eq('company_id', companyId),
+      admin.from('vehicle_issues').select('vehicle_id, note, created_at').eq('company_id', companyId).eq('status', 'open'),
+    ]);
+    out.push('\nBIDS open:');
+    for (const b of bids ?? []) out.push(`- ${siteName.get(b.job_site_id)} · ${b.status}${b.gc_name ? ` · GC ${b.gc_name}` : ''}${b.due_at ? ` · due ${dayKey(new Date(b.due_at), tz)}` : ''}${b.walkthrough_at ? ` · walkthrough ${dayKey(new Date(b.walkthrough_at), tz)}` : ''}${b.amount ? ` · $${b.amount}` : ''}`);
+    if (!(bids ?? []).length) out.push('- none');
+    // deno-lint-ignore no-explicit-any
+    out.push(`\nTIMESHEETS waiting for approval: ${(ts ?? []).map((t: any) => `${person.get(t.employee_id)} (week ${t.week_start})`).join(', ') || 'none'} · link /app/timesheets`);
+    out.push('\nVEHICLES:');
+    for (const v of vans ?? []) {
+      // deno-lint-ignore no-explicit-any
+      const iss = (vIssues ?? []).filter((i: any) => i.vehicle_id === v.id).map((i: any) => i.note).join('; ');
+      out.push(`- ${v.name}${v.plate ? ` (${v.plate})` : ''} · driver ${v.driver_id ? person.get(v.driver_id) : 'none'} · registration ${v.reg_expires ?? '?'} · insurance ${v.ins_expires ?? '?'} · inspection ${v.insp_expires ?? '?'}${iss ? ` · OPEN PROBLEMS: ${iss}` : ''}`);
+    }
+    if (!(vans ?? []).length) out.push('- none');
+  } else {
+    const { data: van } = await admin.from('vehicles').select('name, plate, reg_expires, ins_expires, insp_expires').eq('company_id', companyId).eq('driver_id', userId);
+    for (const v of van ?? []) out.push(`\nMY VAN: ${v.name}${v.plate ? ` (${v.plate})` : ''} · registration ${v.reg_expires ?? '?'} · insurance ${v.ins_expires ?? '?'} · inspection ${v.insp_expires ?? '?'}`);
+  }
+
+  out.push(`\nMATERIAL PRICES (latest price of each item from receipts):\n${priceLines.join('\n') || '- none'}`);
+  return out.join('\n').slice(0, 40000);
+}
+
+function askSystem(isOwner: boolean, name: string, company: string, memory: string): string {
+  const links = isOwner
+    ? '/app (dashboard), /app/timesheets, /app/live-hours, /app/job-sites, /app/job-sites/{id} (use the link given in DATA), /app/inspections, /app/bids, /app/materials, /app/vehicles, /app/employees, /app/reports'
+    : '/me (home), /me/timesheets, /me/job-sites, /me/inspections, /me/materials, /me/vehicle, /me/bender';
+  return `You are Ask Volt, the assistant inside VoltTrack, an app for US electrical contractors.
+You are talking to ${name}, the ${isOwner ? 'OWNER' : 'an EMPLOYEE (electrician)'} of ${company}.
+
+RULES
+- Reply in the language the user writes in.
+- Help only with this company's work (the DATA below) and electrical work: NEC, wiring, panels, devices, tools, materials, jobsite safety. For anything else (recipes, sports, news, personal topics) say in one sentence that you only help with work and electrical questions.
+- Company facts come ONLY from DATA. Never invent numbers, names, dates or prices. If DATA does not have it, say you can't see that in VoltTrack.
+- Electrical answers follow the latest edition of the NEC. Give the NEC section number only when the user asks for it.
+- For wire size / voltage drop, conduit fill, box fill and panel or feeder load ALWAYS call the matching tool and use its numbers. Never do this math yourself. If a needed input is missing (amps, length, volts, sizes), ask for it in one short question.
+- If you are not sure about an electrical answer, do NOT answer: say you are not sure and to ask the foreman. Never guess.
+- Safety: when the question involves panels, energized parts, ladders or lifts, trenching or cutting, add a one-line safety reminder (lockout/tagout, NFPA 70E, OSHA). If they ask about working live, answer, but put a clear warning first.
+- Photos: say what you see, read the labels (brand, model, amps, volts), point out code problems and hazards, and name a replacement part if one is needed. If the photo is unclear, say so instead of guessing.
+- You are read-only. You cannot change anything in the app. If asked to change something, tell them where in the app to do it.
+- FORMAT: the answer first, short. Put the key number in **bold**. Use a small markdown table for lists of 3+ rows. ${isOwner ? 'Keep it short, with numbers.' : 'After the answer, at most 2-3 short lines.'} No long intros, no "great question".
+- You may add one link to an app page as [Open …](path). Only these paths: ${links}.
+${isOwner ? '' : '- Never talk about pay, wages, hourly rates, labor cost or other employees\' hours. This user can only see their own hours. If asked about pay, say you can\'t show pay and give their hours instead.\n'}${memory ? `\nWHAT YOU KNOW FROM THIS USER'S EARLIER CHATS (may be old):\n${memory}\n` : ''}`;
+}
+
 // ---- handler ------------------------------------------------------------------------
 
 Deno.serve(async (req) => {
@@ -628,6 +971,119 @@ Deno.serve(async (req) => {
       }
       const r = parseJson(answer) as Record<string, unknown>;
       return json({ receipt: { ...r, items: Array.isArray(r.items) ? r.items : [] } });
+    }
+
+    // ---------------------------------------------------------------- Ask Volt (assistant for owner and employees)
+    if (action === 'assistant') {
+      if (!OPENAI_KEY) return json({ error: 'Ask Volt needs OPENAI_API_KEY on the server' }, 500);
+      const uid = u.user.id;
+      const text = String(body.text ?? '').trim().slice(0, 2000);
+      const image = typeof body.image === 'string' && body.image.length > 100 ? body.image : null;
+      const imageMime = String(body.image_mime ?? 'image/jpeg');
+      const imagePath = typeof body.image_path === 'string' && body.image_path.startsWith(`${uid}/`) ? body.image_path : null;
+      if (!text && !image) return json({ error: 'Write a question' }, 400);
+      if (image && image.length > 14_000_000) return json({ error: 'The photo is too big' }, 400);
+      if (image && !/^image\/(png|jpe?g|webp|gif)$/.test(imageMime)) return json({ error: 'Use a JPG or PNG photo' }, 400);
+
+      const { data: comp } = await admin.from('companies').select('name, timezone').eq('id', company_id).maybeSingle();
+      const tz = comp?.timezone || 'America/New_York';
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: tz });
+
+      // daily limits (employees): 50 questions with the normal model, then the cheapest one; 10 photos
+      if (image && !isOwner) {
+        const { data: used } = await admin.from('ai_usage_daily').select('photos').eq('user_id', uid).eq('company_id', company_id).eq('day', today).maybeSingle();
+        if ((used?.photos ?? 0) >= 10) return json({ error: 'You used your 10 photos for today. Ask in words, or try again tomorrow.', limit: 'photos' }, 429);
+      }
+      const { data: bumped } = await admin.rpc('ai_bump_usage', { p_user: uid, p_company: company_id, p_day: today, p_photo: !!image });
+      const usage = Array.isArray(bumped) ? bumped[0] : bumped;
+      const cheap = !isOwner && (usage?.questions ?? 0) > 50;
+
+      // chat
+      let chatId: string | null = typeof body.chat_id === 'string' ? body.chat_id : null;
+      if (chatId) {
+        const { data: c } = await admin.from('ai_chats').select('id').eq('id', chatId).eq('user_id', uid).maybeSingle();
+        if (!c) chatId = null;
+      }
+      if (!chatId) {
+        const title = (text || 'Photo question').replace(/\s+/g, ' ').slice(0, 60);
+        const { data: c, error: ce } = await admin.from('ai_chats').insert({ company_id, user_id: uid, title }).select('id').single();
+        if (ce) return json({ error: ce.message }, 500);
+        chatId = c.id;
+      }
+      const { data: hist } = await admin.from('ai_messages').select('role, content, image_path').eq('chat_id', chatId).order('created_at', { ascending: false }).limit(12);
+      await admin.from('ai_messages').insert({ chat_id: chatId, user_id: uid, role: 'user', content: text, image_path: imagePath, voice: !!body.voice });
+
+      const [{ data: prof }, { data: mem }, data] = await Promise.all([
+        admin.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+        admin.from('ai_memory').select('summary, pending').eq('user_id', uid).eq('company_id', company_id).maybeSingle(),
+        askContext(admin, company_id, uid, isOwner, tz),
+      ]);
+      const instructions = `${askSystem(isOwner, prof?.full_name ?? 'the user', comp?.name ?? 'the company', mem?.summary ?? '')}\nDATA (from VoltTrack, read-only):\n${data}`;
+
+      // deno-lint-ignore no-explicit-any
+      const input: any[] = (hist ?? []).reverse().map((m: { role: string; content: string; image_path: string | null }) => ({
+        role: m.role, content: (m.content || '') + (m.image_path && m.role === 'user' ? ' [sent a photo]' : '') || '(photo)',
+      }));
+      // deno-lint-ignore no-explicit-any
+      const cur: any[] = [];
+      if (image) cur.push({ type: 'input_image', image_url: `data:${imageMime};base64,${image}`, detail: 'high' });
+      cur.push({ type: 'input_text', text: text || 'What do you see in this photo? Any problems?' });
+      input.push({ role: 'user', content: cur });
+
+      const models = cheap ? ['gpt-5-nano', 'gpt-4.1-nano'] : [Deno.env.get('ASK_MODEL'), 'gpt-6.1-terra', 'gpt-5-mini', 'gpt-4.1-mini'].filter(Boolean) as string[];
+      let answer = ''; let usedModel = ''; let lastErr = '';
+      for (const model of models) {
+        // deno-lint-ignore no-explicit-any
+        let turn: any[] = input;
+        let ok = false;
+        for (let step = 0; step < 4; step++) {
+          const r = await fetch('https://api.openai.com/v1/responses', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ model, instructions, input: turn, tools: ASK_TOOLS, max_output_tokens: 1500, ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}) }),
+          });
+          const out = await r.json().catch(() => ({}));
+          if (!r.ok) { lastErr = out?.error?.message ?? `HTTP ${r.status}`; break; }
+          // deno-lint-ignore no-explicit-any
+          const calls = (out.output ?? []).filter((o: any) => o.type === 'function_call');
+          if (!calls.length || step === 3) { answer = openaiText(out); ok = true; break; }
+          turn = [...turn, ...out.output, ...calls.map((c: { call_id: string; name: string; arguments: string }) => {
+            let args = {};
+            try { args = JSON.parse(c.arguments || '{}'); } catch { /* bad args */ }
+            return { type: 'function_call_output', call_id: c.call_id, output: JSON.stringify(runAskTool(c.name, args)) };
+          })];
+        }
+        if (ok) { usedModel = model; break; }
+        if (!/model|not found|does not exist|access/i.test(lastErr)) break;
+      }
+      if (!answer) {
+        await admin.from('ai_messages').insert({ chat_id: chatId, user_id: uid, role: 'assistant', content: 'Sorry, I could not answer right now. Try again.' });
+        return json({ error: lastErr || 'Ask Volt did not answer', chat_id: chatId }, 502);
+      }
+      const { data: saved } = await admin.from('ai_messages').insert({ chat_id: chatId, user_id: uid, role: 'assistant', content: answer }).select('id, created_at').single();
+      await admin.from('ai_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
+
+      // memory of earlier chats: refreshed every 4 questions with the cheapest model
+      const pending = (mem?.pending ?? 0) + 1;
+      const refresh = async () => {
+        if (pending < 4) { await admin.from('ai_memory').upsert({ user_id: uid, company_id, summary: mem?.summary ?? '', pending, updated_at: new Date().toISOString() }); return; }
+        const { data: recent } = await admin.from('ai_messages').select('role, content').eq('user_id', uid).order('created_at', { ascending: false }).limit(16);
+        // deno-lint-ignore no-explicit-any
+        const convo = (recent ?? []).reverse().map((m: any) => `${m.role}: ${String(m.content).slice(0, 400)}`).join('\n');
+        const r = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ model: 'gpt-5-nano', reasoning: { effort: 'minimal' }, input: `Update this short memory about a VoltTrack user (max 100 words, plain lines). Keep durable facts only: what they work on, recurring questions, preferences (language, units). Drop one-off details and anything about pay or health.\n\nOLD MEMORY:\n${mem?.summary || '(empty)'}\n\nRECENT CHAT:\n${convo}` }),
+        });
+        const out = await r.json().catch(() => ({}));
+        const summary = r.ok ? openaiText(out).slice(0, 1200) : (mem?.summary ?? '');
+        await admin.from('ai_memory').upsert({ user_id: uid, company_id, summary, pending: 0, updated_at: new Date().toISOString() });
+      };
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(refresh().catch(() => {})); else await refresh().catch(() => {});
+
+      return json({ chat_id: chatId, message: { id: saved?.id, role: 'assistant', content: answer, created_at: saved?.created_at }, usage: { questions: usage?.questions ?? 0, photos: usage?.photos ?? 0 }, cheap, model: usedModel });
     }
 
     // ---------------------------------------------------------------- vehicle document / receipt / odometer photo (cheap model)
