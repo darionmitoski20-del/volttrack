@@ -87,7 +87,7 @@ export function ClockCard() {
       }}
     />
   ) : (
-    <Card className="p-5">
+    <Card className="p-4">
       {sites.isLoading ? (
         <Skeleton className="h-12 w-full" />
       ) : sites.data && sites.data.length > 0 ? (
@@ -190,7 +190,7 @@ function ActiveShiftCard({
         </p>
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 p-4">
         <Textarea
           aria-label="Note"
           placeholder="Add a note before clocking out (optional)"

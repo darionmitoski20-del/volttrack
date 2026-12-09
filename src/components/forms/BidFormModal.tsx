@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ScanText } from 'lucide-react';
 import { errorMessage } from '@/lib/supabase';
 import { localInputToUtcIso, toLocalInputValue } from '@/lib/datetime';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
@@ -139,7 +139,7 @@ export function BidFormModal({
               aria-label="Invitation email"
             />
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button type="button" size="sm" variant="primary" icon={<Sparkles className="h-4 w-4" />} loading={parse.isPending} disabled={email.trim().length < 20} onClick={readEmail}>
+              <Button type="button" size="sm" variant="primary" icon={<ScanText className="h-4 w-4" />} loading={parse.isPending} disabled={email.trim().length < 20} onClick={readEmail}>
                 Fill from email
               </Button>
               {filled && <span className="text-xs font-medium text-emerald-700">Filled in. Check the fields below.</span>}

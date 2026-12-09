@@ -41,7 +41,7 @@ function effectiveMins(loc: LocationEntry): number {
 /** Small caps label used above every field. */
 function Label({ children, icon: Icon }: { children: React.ReactNode; icon?: typeof Users }) {
   return (
-    <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+    <p className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold text-ink-subtle">
       {Icon && <Icon className="h-3.5 w-3.5" />}
       {children}
     </p>
@@ -188,7 +188,7 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
                 >
                   {/* Card header: number, hours, remove */}
                   <div className="flex items-center justify-between border-b border-navy-100 px-4 py-2.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+                    <span className="text-2xs font-semibold text-ink-subtle">
                       Location {idx + 1}
                     </span>
                     <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
                     {/* Times — one joined row */}
                     <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-navy-200 bg-white sm:grid-cols-[1fr_1fr_4.5rem]">
                       <div className="min-w-0 border-r border-navy-100 px-3 py-2">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                        <p className="text-2xs font-semibold text-ink-subtle">
                           Start
                         </p>
                         <input
@@ -286,7 +286,7 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
                         />
                       </div>
                       <div className="min-w-0 border-navy-100 px-3 py-2 sm:border-r">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                        <p className="text-2xs font-semibold text-ink-subtle">
                           End
                         </p>
                         <input
@@ -297,7 +297,7 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
                         />
                       </div>
                       <div className="col-span-2 flex min-w-0 items-center gap-3 border-t border-navy-100 px-3 py-2 sm:col-span-1 sm:block sm:border-t-0">
-                        <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                        <p className="shrink-0 text-2xs font-semibold text-ink-subtle">
                           Break
                         </p>
                         <input
@@ -339,11 +339,11 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
                 onClick={() => setShowCoworkers((v) => !v)}
                 className="flex w-full items-center justify-between rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-left"
               >
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+                <span className="flex items-center gap-1.5 text-2xs font-semibold text-ink-subtle">
                   <Users className="h-3.5 w-3.5" />
                   Coworkers on site
                   {selectedCoworkers.length > 0 && (
-                    <span className="ml-1 rounded-full bg-navy-800 px-2 py-0.5 text-[11px] text-white">{selectedCoworkers.length}</span>
+                    <span className="ml-1 rounded-full bg-navy-800 px-2 py-0.5 text-2xs text-white">{selectedCoworkers.length}</span>
                   )}
                 </span>
                 <ChevronDown className={`h-4 w-4 text-ink-subtle transition-transform ${showCoworkers ? 'rotate-180' : ''}`} />
@@ -387,7 +387,7 @@ export function AddHoursModal({ open, onClose }: { open: boolean; onClose: () =>
           {/* ---- Total + save ----------------------------------------- */}
           <div className="space-y-3 border-t border-navy-100 pt-4">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+              <span className="text-2xs font-semibold text-ink-subtle">
                 Total{filledCount > 1 ? ` · ${filledCount} locations` : ''}
               </span>
               <span className="text-xl font-bold tabular-nums text-ink">

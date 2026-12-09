@@ -23,8 +23,8 @@ export interface ChannelWithDetails extends ChatChannel {
 export function messagePreview(m: NonNullable<ChannelWithDetails['last_message']>): string {
   if (m.deleted_at) return 'Message deleted';
   if (m.content) return m.content;
-  if (m.attachment_type === 'image') return '📷 Photo';
-  if (m.attachment_type === 'file') return '📎 File';
+  if (m.attachment_type === 'image') return 'Photo';
+  if (m.attachment_type === 'file') return 'File';
   return '';
 }
 

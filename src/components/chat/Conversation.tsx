@@ -203,7 +203,7 @@ export function Conversation({
                           )}
                           {msg.content && <p className="whitespace-pre-wrap break-words">{msg.content}</p>}
                           {msg.edited_at && (
-                            <span className={cn('text-[10px]', isMe ? 'text-navy-300' : 'text-ink-subtle')}>
+                            <span className={cn('text-2xs', isMe ? 'text-navy-300' : 'text-ink-subtle')}>
                               edited
                             </span>
                           )}
@@ -236,7 +236,7 @@ export function Conversation({
 
                 {/* Seen */}
                 {msg.id === lastSeenMineId && (
-                  <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-ink-subtle">
+                  <div className="mt-0.5 flex items-center justify-end gap-1 text-2xs text-ink-subtle">
                     <CheckCheck className="h-3 w-3" />
                     Seen
                   </div>

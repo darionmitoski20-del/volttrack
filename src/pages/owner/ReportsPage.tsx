@@ -170,7 +170,7 @@ export function ReportsPage() {
             key={t.key}
             onClick={() => selectPeriod(t.key)}
             className={
-              'rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ' +
+              'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ' +
               (period === t.key ? 'bg-navy-900 text-white' : 'bg-white text-ink-muted hover:bg-navy-100')
             }
           >
@@ -222,7 +222,7 @@ export function ReportsPage() {
         ) : (
           <button
             onClick={() => setNamingPreset(true)}
-            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hover:bg-navy-100"
+            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-navy-100"
           >
             <Star className="h-3.5 w-3.5" />
             Save current filters
@@ -285,7 +285,7 @@ export function ReportsPage() {
               const missing = data.byEmployee.length - withRates.length;
               return (
                 <div className="rounded-2xl bg-navy-900 px-5 py-4 shadow-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-navy-300">
+                  <p className="text-2xs font-semibold text-navy-300">
                     Labor cost · {startKey === endKey ? startKey : `${startKey} → ${endKey}`}
                   </p>
                   <p className="mt-1 text-3xl font-bold tabular-nums text-volt-400">
@@ -315,7 +315,7 @@ export function ReportsPage() {
                     {/* Desktop table */}
                     <div className="hidden sm:block overflow-x-auto">
                       <table className="w-full text-sm">
-                        <thead className="border-y border-navy-100 bg-navy-50 text-left text-xs uppercase tracking-wide text-ink-subtle">
+                        <thead className="border-y border-navy-100 bg-navy-50 text-left text-xs text-ink-subtle">
                           <tr>
                             <th className="px-4 py-2.5 font-medium">Employee</th>
                             <th className="px-4 py-2.5 text-right font-medium">Regular</th>

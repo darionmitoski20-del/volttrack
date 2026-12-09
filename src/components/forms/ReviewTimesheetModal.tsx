@@ -135,7 +135,7 @@ export function ReviewTimesheetModal({
 function Total({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-ink-subtle">{label}</p>
+      <p className="text-xs text-ink-subtle">{label}</p>
       <p className={emphasis ? 'text-lg font-semibold text-ink' : 'text-base font-medium text-ink'}>
         {value}
       </p>

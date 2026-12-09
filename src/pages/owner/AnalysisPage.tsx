@@ -79,7 +79,7 @@ export function AnalysisPage() {
                   const isCurrent = w.weekStart === currentWeek;
                   return (
                     <div key={w.weekStart} className="flex h-full min-w-[3rem] flex-1 flex-col items-center justify-end gap-1">
-                      <span className="text-[10px] font-semibold tabular-nums text-ink-muted">
+                      <span className="text-2xs font-semibold tabular-nums text-ink-muted">
                         {formatDuration(w.minutes)}
                       </span>
                       <div
@@ -88,7 +88,7 @@ export function AnalysisPage() {
                         }`}
                         style={{ height: `${pct}%` }}
                       />
-                      <span className="text-[10px] text-ink-subtle">{weekLabel(w.weekStart)}</span>
+                      <span className="text-2xs text-ink-subtle">{weekLabel(w.weekStart)}</span>
                     </div>
                   );
                 })}
@@ -144,7 +144,7 @@ export function AnalysisPage() {
                       )}
                     </div>
                     {emp.overtimeMinutes > 0 && (
-                      <p className="mt-0.5 text-right text-[10px] text-red-500">
+                      <p className="mt-0.5 text-right text-2xs text-red-500">
                         {formatDuration(emp.overtimeMinutes)} overtime
                       </p>
                     )}

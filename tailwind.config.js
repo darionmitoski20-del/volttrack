@@ -3,6 +3,10 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontSize: {
+        // One small size for tiny labels and badges; everything else uses the standard scale.
+        '2xs': ['11px', { lineHeight: '14px' }],
+      },
       colors: {
         // Brand: dark navy chrome, electric-yellow primary action.
         navy: {

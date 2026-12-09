@@ -49,7 +49,7 @@ export function MemberProfileModal({
             <div className="flex items-center gap-3 rounded-xl bg-navy-50 px-4 py-3">
               <UserIcon className="h-4 w-4 shrink-0 text-ink-subtle" />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Name</p>
+                <p className="text-2xs font-semibold text-ink-subtle">Name</p>
                 <p className="truncate text-sm font-medium text-ink">{p.full_name}</p>
               </div>
             </div>
@@ -57,7 +57,7 @@ export function MemberProfileModal({
             <div className="flex items-center gap-3 rounded-xl bg-navy-50 px-4 py-3">
               <Phone className="h-4 w-4 shrink-0 text-ink-subtle" />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Phone</p>
+                <p className="text-2xs font-semibold text-ink-subtle">Phone</p>
                 {p.phone ? (
                   <a href={`tel:${p.phone}`} className="text-sm font-medium text-navy-700 underline">
                     {p.phone}

@@ -72,12 +72,12 @@ export function EmployeeProfilePage() {
         {myRate.data != null && (
           <div className="col-span-2 rounded-2xl border border-navy-100 bg-white p-4 shadow-card">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-volt-100">
                   <DollarSign className="h-4.5 w-4.5 text-volt-700" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                  <p className="text-2xs font-semibold text-ink-subtle">
                     Hourly rate
                   </p>
                   <p className="text-xs text-ink-muted">Set by your employer</p>

@@ -91,7 +91,7 @@ export function TopHeader() {
                     setMenuOpen(false);
                     navigate(role === 'owner' ? '/app/profile' : '/me/profile');
                   }}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ink hover:bg-navy-50"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-navy-50"
                 >
                   <UserRound className="h-4 w-4 text-ink-muted" />
                   My profile
@@ -102,7 +102,7 @@ export function TopHeader() {
                       setMenuOpen(false);
                       navigate('/app/settings');
                     }}
-                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ink hover:bg-navy-50"
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-navy-50"
                   >
                     <Settings className="h-4 w-4 text-ink-muted" />
                     Company settings
@@ -110,7 +110,7 @@ export function TopHeader() {
                 )}
                 <button
                   onClick={handleSignOut}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out

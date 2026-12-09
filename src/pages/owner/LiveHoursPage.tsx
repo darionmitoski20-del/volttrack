@@ -69,7 +69,7 @@ export function LiveHoursPage() {
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="mt-1 text-right text-[10px] text-ink-subtle">{pct}% of 40h</p>
+                    <p className="mt-1 text-right text-2xs text-ink-subtle">{pct}% of 40h</p>
                   </div>
                 </CardBody>
               </Card>

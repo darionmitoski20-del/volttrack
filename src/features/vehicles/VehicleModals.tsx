@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, Sparkles, X } from 'lucide-react';
+import { Camera, ScanLine, X } from 'lucide-react';
 import { errorMessage } from '@/lib/supabase';
 import { compressImage } from '@/lib/imageCompression';
 import { Button } from '@/components/ui/Button';
@@ -167,7 +167,7 @@ export function ScanDocModal({ open, onClose, vehicles, vehicleId }: { open: boo
     <Modal open={open} onClose={onClose} title="Scan registration / insurance">
       <div className="space-y-3">
         <div className="flex gap-2"><PhotoPick label="Photo or PDF" file={file} onFile={(f) => { setFile(f); setRead(false); }} pdf /></div>
-        <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!file} icon={<Sparkles className="h-4 w-4" />}>Read with AI</Button>
+        <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!file} icon={<ScanLine className="h-4 w-4" />}>Read with AI</Button>
         {read && <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">AI filled the fields below. Check them before saving.</p>}
         <FormField label="Van">
           <Select value={vid} onChange={(e) => setVid(e.target.value)}>
@@ -232,7 +232,7 @@ export function AddServiceModal({ open, onClose, vehicle }: { open: boolean; onC
           <PhotoPick label="Shop receipt" file={receipt} onFile={setReceipt} pdf />
           <PhotoPick label="Odometer" file={odo} onFile={setOdo} />
         </div>
-        <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!receipt && !odo} icon={<Sparkles className="h-4 w-4" />}>Read with AI</Button>
+        <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!receipt && !odo} icon={<ScanLine className="h-4 w-4" />}>Read with AI</Button>
         <FormField label="Work done" required><Input value={f.work} onChange={(e) => setF({ ...f, work: e.target.value })} placeholder="Oil change + filter" /></FormField>
         <Checkbox label="This was an oil change" checked={f.isOil} onChange={(e) => setF({ ...f, isOil: e.target.checked })} />
         <div className="grid grid-cols-2 gap-3">
@@ -293,7 +293,7 @@ export function AddCostModal({ open, onClose, vehicle, ownerKinds }: { open: boo
           </FormField>
         )}
         <div className="flex gap-2"><PhotoPick label="Receipt photo" file={file} onFile={setFile} pdf /></div>
-        {f.kind === 'fuel' && <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!file} icon={<Sparkles className="h-4 w-4" />}>Read with AI</Button>}
+        {f.kind === 'fuel' && <Button fullWidth onClick={() => void ai()} loading={scan.isPending} disabled={!file} icon={<ScanLine className="h-4 w-4" />}>Read with AI</Button>}
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Amount ($)" required><Input value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} inputMode="decimal" /></FormField>
           <FormField label="Date"><Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></FormField>

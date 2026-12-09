@@ -21,7 +21,7 @@ function StatCard({
 }) {
   return (
     <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-card">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">{label}</p>
+      <p className="text-2xs font-semibold text-ink-subtle">{label}</p>
       <p className="mt-1.5 text-xl font-bold text-ink">{primary}</p>
       {secondary && <p className="mt-0.5 text-xs font-semibold tabular-nums text-volt-600">{secondary}</p>}
     </div>
@@ -31,7 +31,7 @@ function StatCard({
 function FullWidthStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between rounded-2xl border border-navy-100 bg-white px-4 py-3 shadow-card">
-      <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{label}</span>
+      <span className="text-xs font-semibold text-ink-subtle">{label}</span>
       <span className="text-base font-bold tabular-nums text-ink">{value}</span>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ClipboardList, FileText, MapPin, Plus, RotateCcw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, FileText, MapPin, Plus, RotateCcw, ScanText, Trash2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { errorMessage } from '@/lib/supabase';
 import { formatDate, localDateKey } from '@/lib/datetime';
@@ -140,7 +140,7 @@ function PunchCard({ list, items, base, isOwner, timezone }: { list: PunchList; 
               </Button>
             )}
             {isOwner && (
-              <Button size="sm" variant="primary" icon={<Sparkles className="h-4 w-4" />} onClick={() => setReading(true)}>Read with AI</Button>
+              <Button size="sm" variant="primary" icon={<ScanText className="h-4 w-4" />} onClick={() => setReading(true)}>Read with AI</Button>
             )}
             {isOwner && (
               <Link
@@ -357,7 +357,7 @@ function AiPunchModal({ list, base, existing, onClose }: { list: PunchList; base
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" icon={<Sparkles className="h-4 w-4" />} loading={parse.isPending || plan.isLoading} disabled={!list.file_path && text.trim().length < 10} onClick={read}>
+            <Button variant="primary" icon={<ScanText className="h-4 w-4" />} loading={parse.isPending || plan.isLoading} disabled={!list.file_path && text.trim().length < 10} onClick={read}>
               {parse.isPending ? 'Reading… (up to a minute)' : 'Read'}
             </Button>
           </div>

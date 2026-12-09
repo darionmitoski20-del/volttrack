@@ -7,5 +7,5 @@ const pillCls: Record<Tone, string> = {
 };
 
 export function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${pillCls[tone]}`}>{children}</span>;
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-bold ${pillCls[tone]}`}>{children}</span>;
 }

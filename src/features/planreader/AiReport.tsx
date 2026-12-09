@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, RefreshCw, Send, Copy, Loader2, ChevronDown, Lightbulb, ToggleLeft, Plug, Wifi, Cog, Zap } from 'lucide-react';
+import { FileSearch, RefreshCw, Send, Copy, Loader2, ChevronDown, Lightbulb, ToggleLeft, Plug, Wifi, Cog, Zap } from 'lucide-react';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -119,12 +119,12 @@ export function AiReportPanel({ jobSiteId, versionId, versionN, isOwner }: { job
       <Card>
         <CardBody className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-volt-600" />
+            <FileSearch className="h-5 w-5 text-volt-600" />
             <p className="text-sm text-ink">AI has not read this plan yet.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {modelPicker}
-            <Button variant="primary" icon={<Sparkles className="h-4 w-4" />} loading={starting} onClick={start}>Read the plan with AI</Button>
+            <Button variant="primary" icon={<FileSearch className="h-4 w-4" />} loading={starting} onClick={start}>Read the plan with AI</Button>
           </div>
         </CardBody>
       </Card>
@@ -269,7 +269,7 @@ function ReportView({ r, isOwner, onRerun, rerunning, picker }: { r: AiReport; i
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 shrink-0 text-volt-600" />
+              <FileSearch className="h-5 w-5 shrink-0 text-volt-600" />
               <h2 className="truncate text-lg font-semibold text-ink">{project.name || 'Plan report'}</h2>
             </div>
             <p className="mt-0.5 text-sm text-ink-muted">{[project.address, project.issue_date].filter(Boolean).join(' · ')}</p>

@@ -59,7 +59,7 @@ function useEmployeeBreakdown(userId: string) {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-card">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">{label}</p>
+      <p className="text-2xs font-semibold text-ink-subtle">{label}</p>
       <p className="mt-1 text-xl font-bold tabular-nums text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-xs font-semibold tabular-nums text-volt-600">{sub}</p>}
     </div>
@@ -172,12 +172,12 @@ export function EmployeeDetailPage() {
           <CardTitle>Contact info</CardTitle>
         </CardHeader>
         <CardBody className="space-y-3">
-          <div className="flex items-center gap-2.5 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <Phone className="h-4 w-4 shrink-0 text-ink-subtle" />
             <span className="text-ink-muted">Phone</span>
             <span className="ml-auto font-medium text-ink">{member.profile.phone ?? '—'}</span>
           </div>
-          <div className="flex items-center gap-2.5 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <Mail className="h-4 w-4 shrink-0 text-ink-subtle" />
             <span className="text-ink-muted">Email</span>
             <span className="ml-auto truncate font-medium text-ink">{member.profile.email ?? '—'}</span>
@@ -191,7 +191,7 @@ export function EmployeeDetailPage() {
           <CardTitle>Current assignment</CardTitle>
         </CardHeader>
         <CardBody className="space-y-3">
-          <div className="flex items-center gap-2.5 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <MapPin className="h-4 w-4 shrink-0 text-ink-subtle" />
             <span className="text-ink-muted">Job site</span>
             <span className="ml-auto truncate font-medium text-ink">
@@ -200,7 +200,7 @@ export function EmployeeDetailPage() {
                 : (assignedSites.data ?? []).map((s) => s.name).join(', ') || 'Unassigned'}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <CalendarCheck className="h-4 w-4 shrink-0 text-ink-subtle" />
             <span className="text-ink-muted">Hours this week</span>
             <span className="ml-auto font-medium text-ink">{b ? formatDuration(b.weekMinutes) : '—'}</span>

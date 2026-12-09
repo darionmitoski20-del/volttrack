@@ -82,7 +82,7 @@ export function MyVehiclePage() {
 
 function Big({ icon, title, sub, onClick, danger }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void; danger?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border bg-white p-3.5 text-left hover:bg-navy-50 ${danger ? 'border-red-200 text-red-700' : 'border-navy-100 text-ink'}`}>
+    <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border bg-white p-4 text-left hover:bg-navy-50 ${danger ? 'border-red-200 text-red-700' : 'border-navy-100 text-ink'}`}>
       {icon}
       <span><span className="block text-sm font-bold">{title}</span><span className="block text-xs font-normal text-ink-muted">{sub}</span></span>
     </button>

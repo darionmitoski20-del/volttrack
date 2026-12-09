@@ -180,25 +180,25 @@ export function OwnerDashboardPage() {
       <div className="space-y-4 lg:hidden">
         <div>
           <p className="text-sm text-ink-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: timezone })}</p>
-          <h1 className="mt-0.5 text-[26px] font-extrabold tracking-tight text-ink">Hi {(profile?.full_name ?? '').split(' ')[0] || 'there'}</h1>
+          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">Hi {(profile?.full_name ?? '').split(' ')[0] || 'there'}</h1>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <Link to="/app/live-hours" className="rounded-[20px] bg-navy-900 p-4 text-white">
-            <p className="text-[13px] text-navy-300">On site now</p>
-            <p className="mt-1 text-[30px] font-extrabold leading-tight tabular-nums">{crewNow}{crewTotal > 0 && <span className="ml-1 text-[15px] font-semibold text-navy-300">of {crewTotal}</span>}</p>
+            <p className="text-sm text-navy-300">On site now</p>
+            <p className="mt-1 text-3xl font-extrabold leading-tight tabular-nums">{crewNow}{crewTotal > 0 && <span className="ml-1 text-base font-semibold text-navy-300">of {crewTotal}</span>}</p>
           </Link>
           {big.filter((b) => b.label !== 'Job sites').map((b) => (
             <Link key={b.label} to={b.to} className="rounded-[20px] bg-white p-4">
-              <p className="text-[13px] text-ink-muted">{b.label}</p>
-              <p className="mt-1 text-[30px] font-extrabold leading-tight tabular-nums text-ink">{dash.isLoading ? '…' : b.value}</p>
+              <p className="text-sm text-ink-muted">{b.label}</p>
+              <p className="mt-1 text-3xl font-extrabold leading-tight tabular-nums text-ink">{dash.isLoading ? '…' : b.value}</p>
             </Link>
           ))}
         </div>
 
         <section className="rounded-[22px] bg-white px-4 py-1.5">
           <div className="flex items-center justify-between pb-1.5 pt-3">
-            <h2 className="text-[17px] font-bold text-ink">Needs you</h2>
+            <h2 className="text-lg font-bold text-ink">Needs you</h2>
             {todos.length > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">{todos.length}</span>}
           </div>
           {todos.length === 0 && <p className="border-t border-navy-50 py-4 text-sm text-ink-muted">You're all caught up.</p>}
@@ -206,8 +206,8 @@ export function OwnerDashboardPage() {
             <Link key={t.key} to={t.to} className="flex items-center gap-3 border-t border-navy-50 py-3 active:bg-navy-50/50">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[t.tone]}`} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-ink">{t.title}</span>
-                {t.sub && <span className="block truncate text-[13px] text-ink-muted">{t.sub}</span>}
+                <span className="block truncate text-base font-semibold text-ink">{t.title}</span>
+                {t.sub && <span className="block truncate text-sm text-ink-muted">{t.sub}</span>}
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-ink-subtle" />
             </Link>
@@ -228,7 +228,7 @@ export function OwnerDashboardPage() {
         {sites.length > 0 && (
           <section className="rounded-[22px] bg-white px-4 py-1.5">
             <div className="flex items-center justify-between pb-1.5 pt-3">
-              <h2 className="text-[17px] font-bold text-ink">Job sites</h2>
+              <h2 className="text-lg font-bold text-ink">Job sites</h2>
               <Link to="/app/job-sites" className="text-sm font-semibold text-blue-700">All</Link>
             </div>
             {sites.slice(0, 5).map((x) => {
@@ -236,10 +236,10 @@ export function OwnerDashboardPage() {
               return (
                 <Link key={x.id} to={`/app/job-sites/${x.id}`} className="flex items-center justify-between gap-3 border-t border-navy-50 py-3">
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-semibold text-ink">{x.name}</span>
-                    <span className="block truncate text-[13px] text-ink-muted">{w?.crewNow ?? 0} on site · {w?.punchOpen ?? 0} punch open</span>
+                    <span className="block truncate text-base font-semibold text-ink">{x.name}</span>
+                    <span className="block truncate text-sm text-ink-muted">{w?.crewNow ?? 0} on site · {w?.punchOpen ?? 0} punch open</span>
                   </span>
-                  <span className="shrink-0 text-[15px] font-bold tabular-nums text-ink">{formatDuration(w?.minutes ?? 0)}</span>
+                  <span className="shrink-0 text-base font-bold tabular-nums text-ink">{formatDuration(w?.minutes ?? 0)}</span>
                 </Link>
               );
             })}
@@ -269,10 +269,10 @@ export function OwnerDashboardPage() {
             </Link>
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {big.map((b) => (
             <Link key={b.label} to={b.to} className="group">
-              <p className="text-xs font-semibold uppercase tracking-wider text-navy-300">{b.label}</p>
+              <p className="text-xs font-semibold text-navy-300">{b.label}</p>
               <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums group-hover:text-volt-400">{dash.isLoading ? '…' : b.value}</p>
               <p className={`text-xs ${b.good === true ? 'text-emerald-300' : b.good === false ? 'text-red-300' : 'text-navy-300'}`}>{b.note}</p>
             </Link>
@@ -282,7 +282,7 @@ export function OwnerDashboardPage() {
 
       {!(company.isLoading || jobSites.isLoading || invitations.isLoading || employees.isLoading || active.isLoading || weeklyHours.isLoading) && <OnboardingChecklist steps={steps} />}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(230px,1fr)_minmax(0,2.4fr)_minmax(260px,1fr)]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(230px,1fr)_minmax(0,2.4fr)_minmax(260px,1fr)]">
         <section className="rounded-2xl border border-navy-100 bg-white p-4 shadow-sm">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="font-semibold text-ink">To do</h2>
@@ -319,7 +319,7 @@ export function OwnerDashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[460px] text-sm">
                 <thead>
-                  <tr className="whitespace-nowrap text-left text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr className="whitespace-nowrap text-left text-2xs text-ink-muted">
                     <th className="px-2 py-2 font-semibold">Job site</th>
                     <th className="px-2 py-2 font-semibold">Crew now</th>
                     <th className="px-2 py-2 text-right font-semibold">Hours</th>
@@ -377,11 +377,11 @@ export function OwnerDashboardPage() {
               const m = d?.dayMinutes[i] ?? 0;
               return (
                 <div key={day} className={`flex flex-col items-center rounded-lg px-0.5 pb-1.5 pt-2 ${i === todayIdx ? 'bg-volt-300/40' : 'bg-navy-50/60'}`}>
-                  <span className="text-[10px] font-semibold text-ink-muted">{day}</span>
+                  <span className="text-2xs font-semibold text-ink-muted">{day}</span>
                   <div className="mt-1 flex h-14 w-full items-end justify-center">
                     <div className={`w-3 rounded-t ${i === todayIdx ? 'bg-volt-500' : 'bg-navy-600'}`} style={{ height: `${Math.max(m > 0 ? 6 : 2, (m / maxDay) * 56)}px` }} />
                   </div>
-                  <span className="mt-1 text-[10px] font-semibold tabular-nums text-ink">{m ? `${Math.round(m / 60)}h` : ''}</span>
+                  <span className="mt-1 text-2xs font-semibold tabular-nums text-ink">{m ? `${Math.round(m / 60)}h` : ''}</span>
                 </div>
               );
             })}
@@ -391,7 +391,7 @@ export function OwnerDashboardPage() {
             {upcoming.length === 0 ? (
               <p className="border-t border-navy-50 py-3 text-sm text-ink-muted">Nothing scheduled in the next 30 days.</p>
             ) : upcoming.map((u) => (
-              <Link key={u.key} to={u.to} className="flex gap-2.5 border-t border-navy-50 py-2.5 hover:bg-navy-50/50">
+              <Link key={u.key} to={u.to} className="flex gap-2 border-t border-navy-50 py-2.5 hover:bg-navy-50/50">
                 <span className={`w-1 shrink-0 rounded-full ${BAR[u.tone]}`} />
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold text-ink-muted">{u.when}</span>

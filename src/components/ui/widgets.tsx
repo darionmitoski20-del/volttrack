@@ -57,7 +57,7 @@ export function StatCard({
   return (
     <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-card">
       <div className="flex items-start justify-between">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{label}</p>
+        <p className="text-xs font-medium text-ink-subtle">{label}</p>
         {Icon && (
           <span className={cn('rounded-lg p-1.5', iconTone)}>
             <Icon className="h-4 w-4" />

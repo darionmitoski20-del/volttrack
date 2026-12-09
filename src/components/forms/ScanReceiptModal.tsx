@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Camera, Receipt, Sparkles, Trash2, AlertTriangle } from 'lucide-react';
+import { Camera, Receipt, ScanLine, Trash2, AlertTriangle } from 'lucide-react';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { compressImage } from '@/lib/imageCompression';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
@@ -137,7 +137,7 @@ export function ScanReceiptModal({ open, onClose, jobSiteId = '' }: { open: bool
               )}
               <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
             </label>
-            <Button variant="primary" fullWidth icon={<Sparkles className="h-4 w-4" />} loading={busy} disabled={!file || !site} onClick={scan}>
+            <Button variant="primary" fullWidth icon={<ScanLine className="h-4 w-4" />} loading={busy} disabled={!file || !site} onClick={scan}>
               {busy ? 'AI is reading the receipt…' : 'Read with AI'}
             </Button>
           </>

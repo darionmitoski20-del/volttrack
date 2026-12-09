@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CreditCard, ExternalLink, Sparkles } from 'lucide-react';
+import { Check, CreditCard, ExternalLink, FileSearch } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { useToast } from '@/components/ui/Toast';
@@ -177,7 +177,7 @@ export function BillingCard() {
 
           <div>
             <div className="mb-1 flex items-center justify-between text-sm">
-              <span className="flex items-center gap-1.5 text-ink"><Sparkles className="h-4 w-4 text-volt-600" /> AI plan reads this month</span>
+              <span className="flex items-center gap-1.5 text-ink"><FileSearch className="h-4 w-4 text-volt-600" /> AI plan reads this month</span>
               <span className="font-medium text-ink">{usedN}{limit ? ` / ${limit}` : ''}</span>
             </div>
             {limit ? (
@@ -195,7 +195,7 @@ export function BillingCard() {
                 const highlight = wanted ? wanted === p.id : p.id === 'pro';
                 return (
                   <div key={p.id} className={`flex flex-col rounded-xl border p-4 ${highlight ? 'border-volt-500 ring-2 ring-volt-400/40' : 'border-navy-100'}`}>
-                    <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{p.note}</p>
+                    <p className="text-xs font-medium text-ink-muted">{p.note}</p>
                     <p className="mt-1 text-lg font-semibold text-ink">{p.name}</p>
                     <p className="text-2xl font-bold text-ink">${p.price}<span className="text-sm font-normal text-ink-muted">/mo</span></p>
                     <p className="mt-1 text-sm font-medium text-ink">{p.reads} AI plan reads / month</p>

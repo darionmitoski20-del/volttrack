@@ -18,7 +18,7 @@ export function Markdown({ text }: { text: string }) {
       const [head, ...body] = rows;
       blocks.push(
         <div key={`t${i}`} className="my-2 overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full text-sm">
             {head && <thead><tr>{head.map((c, j) => <th key={j} className="border-b border-navy-100 px-2 py-1.5 text-left font-semibold text-ink-muted">{inline(c)}</th>)}</tr></thead>}
             <tbody>{body.map((r, k) => <tr key={k} className="border-b border-navy-50">{r.map((c, j) => <td key={j} className="px-2 py-1.5">{inline(c)}</td>)}</tr>)}</tbody>
           </table>

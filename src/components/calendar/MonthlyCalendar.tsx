@@ -37,7 +37,7 @@ export function MonthlyCalendar({
         {WEEKDAY_LABELS.map((label, i) => (
           <div
             key={`${label}-${i}`}
-            className="py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-ink-subtle"
+            className="py-1.5 text-center text-2xs font-semibold text-ink-subtle"
           >
             {label}
           </div>
@@ -88,7 +88,7 @@ export function MonthlyCalendar({
               {hasHours && (
                 <span
                   className={cn(
-                    'mt-1 text-[10px] font-semibold leading-none',
+                    'mt-1 text-2xs font-semibold leading-none',
                     isSelected ? 'text-navy-800' : 'text-volt-700',
                   )}
                 >

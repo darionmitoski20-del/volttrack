@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Trash2 } from 'lucide-react';
+import { FileSearch, Trash2 } from 'lucide-react';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -64,7 +64,7 @@ export function AiTab({ jobSiteId, versionId, isOwner }: { jobSiteId: string; ve
                 <h3 className="mb-2 font-semibold text-ink">Light fixture schedule</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="text-xs uppercase text-ink-muted">
+                    <thead className="text-xs font-semibold text-ink-muted">
                       <tr><th className="py-1 pr-3">Type</th><th className="pr-3">Description</th><th className="pr-3">Manufacturer / catalog</th><th className="pr-3">Lamp</th><th className="pr-3">Volt / W</th><th className="pr-3">Mounting</th></tr>
                     </thead>
                     <tbody>
@@ -207,7 +207,7 @@ function AiRunner({ jobSiteId, versionId, onDone }: { jobSiteId: string; version
     <Card>
       <CardBody>
         <div className="mb-2 flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-volt-600" />
+          <FileSearch className="h-5 w-5 text-volt-600" />
           <h3 className="font-semibold text-ink">Read legend and schedule pages as pictures</h3>
         </div>
         <p className="mb-3 text-sm text-ink-muted">
@@ -248,7 +248,7 @@ function AiRunner({ jobSiteId, versionId, onDone }: { jobSiteId: string; version
                     </label>
                   ))}
                 </div>
-                <Button className="mt-3" variant="primary" icon={<Sparkles className="h-4 w-4" />} disabled={picked.size === 0 || !!busy} onClick={run}>
+                <Button className="mt-3" variant="primary" icon={<FileSearch className="h-4 w-4" />} disabled={picked.size === 0 || !!busy} onClick={run}>
                   Read {picked.size} page{picked.size === 1 ? '' : 's'} with AI
                 </Button>
               </>

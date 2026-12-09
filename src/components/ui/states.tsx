@@ -37,7 +37,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-14 text-center', className)}>
-      <div className="mb-4 rounded-2xl bg-navy-100 p-3.5">
+      <div className="mb-4 rounded-2xl bg-navy-100 p-4">
         <Icon className="h-6 w-6 text-navy-700" />
       </div>
       <h3 className="text-sm font-semibold text-ink">{title}</h3>
@@ -60,7 +60,7 @@ export function ErrorState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-14 text-center', className)} role="alert">
-      <div className="mb-4 rounded-2xl bg-red-100 p-3.5">
+      <div className="mb-4 rounded-2xl bg-red-100 p-4">
         <AlertTriangle className="h-6 w-6 text-red-700" />
       </div>
       <h3 className="text-sm font-semibold text-ink">{title}</h3>

@@ -70,7 +70,7 @@ export function VehiclesPage() {
             </button>
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-3 gap-5">
+        <div className="mt-6 grid grid-cols-3 gap-4">
           <Stat label="Vans" value={vehicles.isLoading ? '…' : String(list.length)} />
           <Stat label="Due in 30 days" value={vehicles.isLoading ? '…' : String(dueCount)} warn={dueCount > 0} />
           <MonthCost vehicles={list} />
@@ -87,7 +87,7 @@ export function VehiclesPage() {
               const miles = oilInfo(x, services.data ?? []).latestMiles;
               return (
                 <button key={x.id} type="button" onClick={() => setSel(x.id)}
-                  className={`rounded-2xl border bg-white p-3.5 text-left transition ${x.id === sel ? 'border-blue-500 ring-2 ring-blue-500/15' : 'border-navy-100 hover:border-navy-200'}`}>
+                  className={`rounded-2xl border bg-white p-4 text-left transition ${x.id === sel ? 'border-blue-500 ring-2 ring-blue-500/15' : 'border-navy-100 hover:border-navy-200'}`}>
                   <div className="flex items-center gap-3">
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy-900 text-xs font-extrabold text-white">{shortCode(x.name)}</div>
                     <div className="min-w-0">
@@ -131,7 +131,7 @@ export function VehiclesPage() {
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-navy-300">{label}</p>
+      <p className="text-xs font-semibold text-navy-300">{label}</p>
       <p className={`mt-1 text-3xl font-extrabold tracking-tight tabular-nums ${warn ? 'text-red-300' : ''}`}>{value}</p>
     </div>
   );
@@ -178,7 +178,7 @@ function VehicleDetail({ v, flags, services, issues, onEdit, onService, onCost, 
         <Button size="sm" variant="ghost" onClick={onDelete} className="text-red-600" icon={<Trash2 className="h-4 w-4" />}>Delete</Button>
       </div>
       {flags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{flags.map((f) => <Pill key={f.key} tone={f.tone}>{f.text}</Pill>)}</div>}
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Kv l="Last odometer" n={oil.latestMiles != null ? `${oil.latestMiles.toLocaleString()} mi` : '—'} />
         <Kv l="Next oil change" n={[oil.dueMiles != null ? `${oil.dueMiles.toLocaleString()} mi` : null, oil.dueDate ? fmtDate(oil.dueDate) : null].filter(Boolean).join(' or ') || 'log an oil change'} />
         <Kv l="Registration" n={fmtDate(v.reg_expires)} />
@@ -200,7 +200,7 @@ function VehicleDetail({ v, flags, services, issues, onEdit, onService, onCost, 
 }
 
 function Kv({ l, n }: { l: string; n: string }) {
-  return <div className="rounded-xl bg-navy-50/70 p-2.5"><p className="text-[11px] text-ink-muted">{l}</p><p className="mt-0.5 text-sm font-bold text-ink">{n}</p></div>;
+  return <div className="rounded-xl bg-navy-50/70 p-2.5"><p className="text-2xs text-ink-muted">{l}</p><p className="mt-0.5 text-sm font-bold text-ink">{n}</p></div>;
 }
 
 function ServiceTab({ services, oilMi, oilMonths }: { services: VehicleService[]; oilMi: number; oilMonths: number }) {
@@ -215,7 +215,7 @@ function ServiceTab({ services, oilMi, oilMonths }: { services: VehicleService[]
           {services.map((s) => (
             <tr key={s.id} className="border-t border-navy-50">
               <td className="whitespace-nowrap py-2 pr-3">{fmtDate(s.service_date)}</td>
-              <td className="pr-3">{s.work}{s.is_oil_change && <span className="ml-1.5 rounded bg-navy-50 px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">OIL</span>}</td>
+              <td className="pr-3">{s.work}{s.is_oil_change && <span className="ml-1.5 rounded bg-navy-50 px-1.5 py-0.5 text-2xs font-bold text-ink-muted">OIL</span>}</td>
               <td className="pr-3 tabular-nums">{s.odometer != null ? s.odometer.toLocaleString() : '—'}</td>
               <td className="pr-3">{s.shop ?? '—'}</td>
               <td className="pr-3 text-right tabular-nums">{s.cost != null ? `$${Number(s.cost).toFixed(2)}` : '—'}</td>

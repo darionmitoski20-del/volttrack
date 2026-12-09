@@ -7,7 +7,7 @@ import { useCompanyContext } from './useCompanyContext';
 export type BidRow = Bid & { site: Pick<JobSite, 'id' | 'name' | 'address' | 'client_name' | 'status' | 'budget_amount' | 'start_date' | 'estimated_hours'> };
 
 export const BID_STATUSES: { id: BidStatus; label: string; cls: string }[] = [
-  { id: 'invited', label: 'Invited', cls: 'bg-indigo-100 text-indigo-800' },
+  { id: 'invited', label: 'Invited', cls: 'bg-sky-100 text-sky-800' },
   { id: 'estimating', label: 'Estimating', cls: 'bg-amber-100 text-amber-800' },
   { id: 'submitted', label: 'Submitted', cls: 'bg-blue-100 text-blue-800' },
   { id: 'won', label: 'Won', cls: 'bg-emerald-100 text-emerald-800' },

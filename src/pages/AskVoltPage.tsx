@@ -119,7 +119,7 @@ export function AskVoltPage() {
         </header>
 
         <div className="flex-1 overflow-y-auto px-4 py-5">
-          <div className="mx-auto flex max-w-3xl flex-col gap-3.5">
+          <div className="mx-auto flex max-w-3xl flex-col gap-3">
             {chatId && (msgs.data ?? []).map((m) => (m.role === 'user'
               ? <UserBubble key={m.id} text={m.content} imagePath={m.image_path} />
               : <AnswerBubble key={m.id} text={m.content} />))}
@@ -149,12 +149,12 @@ export function AskVoltPage() {
                 onChange={(e) => { setText(e.target.value); if (!e.target.value) setVoiceAsked(false); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
                 placeholder={listening ? 'Listening…' : 'Ask anything about your work…'}
-                className="max-h-36 min-h-[40px] flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[15px] focus:outline-none focus:ring-0"
+                className="max-h-36 min-h-[40px] flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base focus:outline-none focus:ring-0"
               />
               <button type="button" onClick={mic} aria-label="Speak" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${listening ? 'border-red-200 bg-red-50 text-red-600' : 'border-navy-100 text-ink-muted hover:bg-navy-50'}`}><Mic className="h-5 w-5" /></button>
               <button type="button" onClick={() => void send()} disabled={ask.isPending || (!text.trim() && !photo)} aria-label="Send" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-volt-500 text-navy-900 disabled:opacity-40"><ArrowUp className="h-5 w-5" strokeWidth={2.5} /></button>
             </div>
-            <p className="mt-1.5 text-center text-[11px] text-ink-subtle">
+            <p className="mt-1.5 text-center text-2xs text-ink-subtle">
               {isOwner
                 ? 'Ask Volt only reads your data. Answers can be wrong — check before you act.'
                 : `${q < Q_LIMIT ? `${Q_LIMIT - q} of ${Q_LIMIT} questions left today` : `${Q_LIMIT} used today · simpler answers until tomorrow`} · ${photosLeft} of ${P_LIMIT} photos · your chats are private`}
@@ -171,7 +171,7 @@ function ChatList({ chats, current, onOpen, onDelete }: { chats: AiChat[]; curre
     <>
       <div className="p-3"><button type="button" onClick={() => onOpen(null)} className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-volt-500 text-sm font-bold text-navy-900 hover:bg-volt-400"><Plus className="h-4 w-4" /> New chat</button></div>
       <div className="flex-1 overflow-y-auto px-2 pb-3">
-        {chats.length > 0 && <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Earlier</p>}
+        {chats.length > 0 && <p className="px-2 pb-1 pt-2 text-2xs font-semibold text-ink-subtle">Earlier</p>}
         {chats.map((c) => (
           <div key={c.id} className={`group flex items-center rounded-lg ${c.id === current ? 'bg-navy-50' : 'hover:bg-navy-50/60'}`}>
             <button type="button" onClick={() => onOpen(c.id)} className={`min-w-0 flex-1 truncate px-2.5 py-2 text-left text-sm ${c.id === current ? 'font-semibold text-ink' : 'text-ink'}`}>{c.title}</button>
@@ -187,7 +187,7 @@ function UserBubble({ text, imagePath, localUrl }: { text: string; imagePath?: s
   const [url, setUrl] = useState<string | null>(localUrl ?? null);
   useEffect(() => { if (imagePath && !localUrl) void askVoltPhotoUrl(imagePath).then(setUrl); }, [imagePath, localUrl]);
   return (
-    <div className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-navy-900 px-4 py-2.5 text-[15px] text-white sm:max-w-[70%]">
+    <div className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-navy-900 px-4 py-2.5 text-base text-white sm:max-w-[70%]">
       {url && <img src={url} alt="" className="mb-1.5 max-h-56 rounded-lg" />}
       {(imagePath || localUrl) && !url && <p className="mb-1 text-xs text-navy-300">Photo</p>}
       {text && <p className="whitespace-pre-wrap">{text}</p>}
@@ -198,7 +198,7 @@ function UserBubble({ text, imagePath, localUrl }: { text: string; imagePath?: s
 function AnswerBubble({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="max-w-[92%] self-start rounded-2xl rounded-bl-md border border-navy-100 bg-white px-4 py-3 text-[15px] text-ink sm:max-w-[80%]">
+    <div className="max-w-[92%] self-start rounded-2xl rounded-bl-md border border-navy-100 bg-white px-4 py-3 text-base text-ink sm:max-w-[80%]">
       <Markdown text={text} />
       <div className="mt-1.5 flex justify-end">
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(plainText(text)); setCopied(true); setTimeout(() => setCopied(false), 1200); }}

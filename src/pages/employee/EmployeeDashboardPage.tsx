@@ -21,7 +21,7 @@ function Tile({ to, title, sub, warn }: { to: string; title: string; sub: string
   return (
     <Link to={to} className="block rounded-[18px] bg-white p-4 transition-colors active:bg-navy-50">
       <b className="block text-base font-bold text-ink">{title}</b>
-      <span className={`block truncate text-[13px] ${warn ? 'font-semibold text-amber-700' : 'text-ink-muted'}`}>{sub}</span>
+      <span className={`block truncate text-sm ${warn ? 'font-semibold text-amber-700' : 'text-ink-muted'}`}>{sub}</span>
     </Link>
   );
 }
@@ -84,7 +84,7 @@ export function EmployeeDashboardPage() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-ink-muted">{formatDate(new Date(), timezone)}</p>
-          <h1 className="mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight text-ink sm:text-[26px]">{hello}, {firstName}</h1>
+          <h1 className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl">{hello}, {firstName}</h1>
         </div>
       </div>
 
@@ -92,18 +92,18 @@ export function EmployeeDashboardPage() {
       <section className="space-y-3.5 rounded-[22px] bg-white p-[18px] shadow-[0_1px_2px_rgba(15,31,58,0.06),0_8px_24px_rgba(15,31,58,0.06)]">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[13px] font-semibold text-ink-muted">Today</p>
-            <p className="mt-0.5 text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-ink">
+            <p className="text-sm font-semibold text-ink-muted">Today</p>
+            <p className="mt-0.5 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-ink">
               {fmt(s?.todayMinutes)}
               {hasRate && <span className="ml-2 text-base font-semibold text-ink-subtle">{formatMoney(s?.todayEarnings ?? 0)}</span>}
             </p>
           </div>
-          <p className="text-right text-[13px] text-ink-muted">This week<br /><b className="text-[15px] text-ink">{fmt(s?.weekMinutes)} of 40h</b></p>
+          <p className="text-right text-sm text-ink-muted">This week<br /><b className="text-base text-ink">{fmt(s?.weekMinutes)} of 40h</b></p>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-navy-50"><div className="h-full rounded-full bg-volt-500" style={{ width: `${weekPct}%` }} /></div>
         <button
           onClick={() => setShowAddHours(true)}
-          className="h-[54px] w-full rounded-2xl bg-volt-500 text-[17px] font-bold text-navy-900 transition-colors hover:bg-volt-400 active:bg-volt-600"
+          className="h-[54px] w-full rounded-2xl bg-volt-500 text-lg font-bold text-navy-900 transition-colors hover:bg-volt-400 active:bg-volt-600"
         >
           Add today's hours
         </button>
@@ -118,16 +118,16 @@ export function EmployeeDashboardPage() {
       {/* Where you work */}
       {site && (
         <section className="space-y-3 rounded-[22px] bg-white p-[18px]">
-          <p className="text-[13px] font-semibold text-ink-muted">You work at</p>
+          <p className="text-sm font-semibold text-ink-muted">You work at</p>
           <div>
-            <p className="text-[19px] font-bold text-ink">{site.name}</p>
+            <p className="text-lg font-bold text-ink">{site.name}</p>
             {site.address && <p className="mt-0.5 text-sm text-ink-muted">{site.address}</p>}
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Link to={`/me/job-sites/${site.id}/plans`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Plans</Link>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to={`/me/job-sites/${site.id}/plans`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-base font-semibold text-navy-900">Plans</Link>
             {site.address
-              ? <a href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`} target="_blank" rel="noreferrer" className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Directions</a>
-              : <Link to={`/me/job-sites/${site.id}/punch`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Punch list</Link>}
+              ? <a href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`} target="_blank" rel="noreferrer" className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-base font-semibold text-navy-900">Directions</a>
+              : <Link to={`/me/job-sites/${site.id}/punch`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-base font-semibold text-navy-900">Punch list</Link>}
           </div>
           {nextInspection && (
             <div className="flex justify-between border-t border-navy-50 pt-3 text-sm">
@@ -139,7 +139,7 @@ export function EmployeeDashboardPage() {
       )}
 
       {/* Tools */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
         <Tile to="/me/ask" title="Ask Volt" sub="Ask anything" />
         <Tile to="/me/materials" title="Materials" sub="Scan a receipt" />
         <Tile to="/me/bender" title="Pipe bender" sub="Offsets, saddles" />

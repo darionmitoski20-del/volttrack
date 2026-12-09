@@ -160,7 +160,7 @@ export function EmployeesPage() {
             {/* Desktop table */}
             <table className="hidden w-full text-sm sm:table">
               <thead>
-                <tr className="border-b border-navy-100 text-left text-xs uppercase tracking-wide text-ink-subtle">
+                <tr className="border-b border-navy-100 text-left text-xs text-ink-subtle">
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">Role</th>
                   <th className="px-4 py-3 font-medium">Status</th>

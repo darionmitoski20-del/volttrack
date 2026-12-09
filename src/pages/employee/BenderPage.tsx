@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Sparkles, Mic, AlertTriangle, Camera, X } from 'lucide-react';
+import { Send, Mic, AlertTriangle, Camera, X } from 'lucide-react';
 import { compressImage } from '@/lib/imageCompression';
 import { supabase } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
@@ -117,7 +117,7 @@ export function BenderPage() {
 
       <section className="rounded-2xl bg-navy-900 p-4 text-white">
         <label htmlFor="bend-text" className="flex items-center gap-2 text-sm font-semibold">
-          <span className="rounded-md bg-volt-500 px-1.5 py-0.5 text-[11px] font-extrabold text-navy-900">AI</span>
+          <span className="rounded-md bg-volt-500 px-1.5 py-0.5 text-2xs font-extrabold text-navy-900">AI</span>
           Describe the job in words
         </label>
         <textarea
@@ -126,7 +126,7 @@ export function BenderPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder='e.g. 3/4 pipe on the wall, go around a 4" box that starts 5 feet from the end'
-          className="mt-2 w-full rounded-xl border-0 bg-white/10 px-3 py-2 text-[15px] text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
+          className="mt-2 w-full rounded-xl border-0 bg-white/10 px-3 py-2 text-base text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
         />
         {photo && (
           <div className="relative mt-2 inline-block">
@@ -142,7 +142,7 @@ export function BenderPage() {
             <Camera className="h-5 w-5" />
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
-          <Button variant="primary" className="flex-1" icon={<Sparkles className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4 && !photo} onClick={() => { setChat([]); ask.mutate(text); }}>
+          <Button variant="primary" className="flex-1" icon={<Send className="h-4 w-4" />} loading={ask.isPending} disabled={text.trim().length < 4 && !photo} onClick={() => { setChat([]); ask.mutate(text); }}>
             Ask AI
           </Button>
           <button type="button" onClick={speak} aria-label="Speak" className={`flex h-10 w-12 items-center justify-center rounded-xl border ${listening ? 'border-red-400 bg-red-500/20' : 'border-white/20 bg-white/5'}`}>
@@ -181,7 +181,7 @@ export function BenderPage() {
                     onChange={(e) => setReply(e.target.value)}
                     placeholder="Your answer, e.g. 3 inches"
                     autoFocus
-                    className="h-10 min-w-0 flex-1 rounded-lg border-0 bg-white/10 px-3 text-[15px] text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
+                    className="h-10 min-w-0 flex-1 rounded-lg border-0 bg-white/10 px-3 text-base text-white placeholder:text-navy-300 focus:outline-none focus:ring-2 focus:ring-volt-500"
                   />
                   <Button type="submit" variant="primary" size="sm" loading={ask.isPending} disabled={!reply.trim()}>Answer</Button>
                 </div>
@@ -227,7 +227,7 @@ export function BenderPage() {
         {r.marks.map((m) => (
           <div key={m.label} className="flex items-baseline justify-between gap-3 border-t border-navy-700 py-2">
             <span>
-              <span className="block text-[15px] font-bold">{m.label}</span>
+              <span className="block text-base font-bold">{m.label}</span>
               <span className="block text-xs text-navy-300">{m.note}</span>
             </span>
             <span className="whitespace-nowrap text-2xl font-extrabold text-volt-400">{m.at === null ? '—' : feetInch(m.at)}</span>
@@ -242,7 +242,7 @@ export function BenderPage() {
       <div className="grid grid-cols-2 gap-2">
         {r.facts.map((f) => (
           <div key={f.label} className="rounded-xl border border-navy-100 bg-white px-3 py-2.5">
-            <p className="text-[11px] font-semibold text-ink-muted">{f.label}</p>
+            <p className="text-2xs font-semibold text-ink-muted">{f.label}</p>
             <p className="text-base font-bold text-ink">{f.value}</p>
           </div>
         ))}
@@ -258,7 +258,7 @@ export function BenderPage() {
         <p className="mb-1 text-xs font-bold text-ink-muted">HOW TO BEND IT</p>
         <ol>
           {r.steps.map((s, i) => (
-            <li key={i} className="flex gap-2.5 border-t border-navy-50 py-2 text-sm leading-relaxed">
+            <li key={i} className="flex gap-2 border-t border-navy-50 py-2 text-sm leading-relaxed">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-white">{i + 1}</span>
               {s}
             </li>
@@ -285,7 +285,7 @@ function NumberRow({ label, help, value, onChange }: { label: string; help: stri
     <label className="flex items-center justify-between gap-3">
       <span>
         <span className="block text-sm font-semibold text-ink">{label}</span>
-        <span className="block text-[11px] text-ink-muted">{help}</span>
+        <span className="block text-2xs text-ink-muted">{help}</span>
       </span>
       <span className="flex items-center gap-1.5">
         <input

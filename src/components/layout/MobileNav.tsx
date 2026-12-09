@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, MapPin, Menu, MessageSquare, Plus, Sparkles, Users } from 'lucide-react';
+import { Home, MapPin, Menu, MessageSquare, Plus, MessageCircleQuestion, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { mobileNavFor } from './nav';
@@ -14,11 +14,11 @@ const OWNER_TABS: Tab[] = [
   { to: '/app', label: 'Home', icon: Home, end: true },
   { to: '/app/job-sites', label: 'Job sites', icon: MapPin },
   { to: '/app/employees', label: 'Crew', icon: Users },
-  { to: '/app/ask', label: 'Ask Volt', icon: Sparkles },
+  { to: '/app/ask', label: 'Ask Volt', icon: MessageCircleQuestion },
 ];
 const EMPLOYEE_LEFT: Tab[] = [
   { to: '/me', label: 'Home', icon: Home, end: true },
-  { to: '/me/ask', label: 'Ask Volt', icon: Sparkles },
+  { to: '/me/ask', label: 'Ask Volt', icon: MessageCircleQuestion },
 ];
 const EMPLOYEE_RIGHT: Tab[] = [
   { to: '/me/chat', label: 'Chat', icon: MessageSquare, badge: true },
@@ -68,7 +68,7 @@ export function MobileNav() {
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
-            className={cn('flex flex-col items-center gap-1 text-[11px]', moreActive ? 'font-semibold text-navy-900' : 'font-medium text-[#8a93a6]')}
+            className={cn('flex flex-col items-center gap-1 text-2xs', moreActive ? 'font-semibold text-navy-900' : 'font-medium text-[#8a93a6]')}
           >
             <Menu className="h-6 w-6" />
             More
@@ -92,7 +92,7 @@ function BottomLink({ tab }: { tab: Tab }) {
       to={tab.to}
       end={tab.end}
       className={({ isActive }) =>
-        cn('flex flex-col items-center gap-1 text-[11px]', isActive ? 'font-semibold text-navy-900' : 'font-medium text-[#8a93a6]')
+        cn('flex flex-col items-center gap-1 text-2xs', isActive ? 'font-semibold text-navy-900' : 'font-medium text-[#8a93a6]')
       }
     >
       <span className="relative">

@@ -101,7 +101,7 @@ export function BidsPage() {
 
       <Card className="overflow-hidden">
         {bids.isLoading ? (
-          <div className="p-5"><SkeletonRows rows={4} /></div>
+          <div className="p-4"><SkeletonRows rows={4} /></div>
         ) : shown.length === 0 ? (
           <EmptyState
             icon={FileStack}
@@ -135,7 +135,7 @@ export function BidsPage() {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[760px] text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+                  <tr className="text-left text-xs text-ink-subtle">
                     <th className="px-5 py-3 font-semibold">Project</th>
                     <th className="px-3 py-3 font-semibold">GC / Client</th>
                     <th className="px-3 py-3 font-semibold">Bid due</th>

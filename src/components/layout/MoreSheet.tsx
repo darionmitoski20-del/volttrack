@@ -40,19 +40,19 @@ export function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () =>
       <div className="relative max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-[#f6f7fb] px-[18px] pt-3" style={{ paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom))' }}>
         <div className="mx-auto h-[5px] w-10 rounded-full bg-[#c9cfdb]" />
         <div className="mt-3 flex items-center justify-between">
-          <h2 className="text-[22px] font-extrabold text-ink">More</h2>
+          <h2 className="text-2xl font-extrabold text-ink">More</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink-muted"><X className="h-5 w-5" /></button>
         </div>
 
         {groups.filter(([, list]) => list.length).map(([title, list]) => (
           <section key={title} className="mt-4">
-            <p className="mb-2.5 px-1 text-[13px] font-bold text-ink-muted">{title}</p>
-            <div className="grid grid-cols-3 gap-2.5">
+            <p className="mb-2.5 px-1 text-sm font-bold text-ink-muted">{title}</p>
+            <div className="grid grid-cols-3 gap-2">
               {list.map((i) => {
                 const st = status[i.to];
                 return (
                   <Link key={i.to} to={i.to} className="flex min-h-[84px] min-w-0 flex-col justify-between gap-1 rounded-[18px] bg-white px-2.5 py-3 active:bg-navy-50 min-[380px]:px-3">
-                    <b className="text-[13.5px] font-bold leading-tight text-ink [overflow-wrap:anywhere] min-[380px]:text-[15px]">{i.label}</b>
+                    <b className="text-sm font-bold leading-tight text-ink [overflow-wrap:anywhere] min-[380px]:text-base">{i.label}</b>
                     <span className={cn('truncate text-xs', st?.warn ? 'font-semibold text-amber-700' : 'text-ink-muted')}>{st?.text ?? SUB[i.to] ?? ''}</span>
                   </Link>
                 );
@@ -64,8 +64,8 @@ export function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () =>
         <Link to={isOwner ? '/app/profile' : '/me/profile'} className="mt-4 flex items-center gap-3 rounded-[18px] bg-white px-4 py-3.5 active:bg-navy-50">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white">{initials}</span>
           <span className="min-w-0 flex-1">
-            <b className="block truncate text-[15px] text-ink">{name}</b>
-            <span className="block text-[13px] text-ink-muted">Profile and settings</span>
+            <b className="block truncate text-base text-ink">{name}</b>
+            <span className="block text-sm text-ink-muted">Profile and settings</span>
           </span>
           <span className="text-xl text-ink-subtle">›</span>
         </Link>

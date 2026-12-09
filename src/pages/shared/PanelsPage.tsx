@@ -172,7 +172,7 @@ function PanelFront({ panel, sel, onPick }: { panel: PanelWithBreakers; sel: num
     if (b.type === 'Space') {
       return (
         <div className="relative h-9">
-          <button type="button" onClick={() => onPick(n)} className="absolute inset-x-0 inset-y-[3px] rounded border-[1.5px] border-slate-400 text-[10px] font-bold text-slate-500">SPACE</button>
+          <button type="button" onClick={() => onPick(n)} className="absolute inset-x-0 inset-y-[3px] rounded border-[1.5px] border-slate-400 text-2xs font-bold text-slate-500">SPACE</button>
         </div>
       );
     }
@@ -189,8 +189,8 @@ function PanelFront({ panel, sel, onPick }: { panel: PanelWithBreakers; sel: num
         >
           {b.poles > 1 && <span className="absolute w-1 rounded bg-slate-500" style={{ left: 23, top: 8, height: h - 16 }} aria-hidden />}
           {tb && <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tb }} aria-hidden />}
-          <span className="h-4 w-[34px] shrink-0 rounded-sm text-center text-[10px] font-extrabold leading-4 text-slate-100" style={{ background: 'linear-gradient(#5a616b,#3a3f47)' }}>{b.amps}</span>
-          <span className="min-w-0 flex-1 overflow-hidden text-[10px] font-semibold leading-tight text-slate-300">
+          <span className="h-4 w-[34px] shrink-0 rounded-sm text-center text-2xs font-extrabold leading-4 text-slate-100" style={{ background: 'linear-gradient(#5a616b,#3a3f47)' }}>{b.amps}</span>
+          <span className="min-w-0 flex-1 overflow-hidden text-2xs font-semibold leading-tight text-slate-300">
             <span className="block truncate">{b.description || (b.type === 'Spare' ? 'Spare' : '')}</span>
             {b.room && <span className="block truncate text-slate-400">{b.room}</span>}
           </span>
@@ -203,11 +203,11 @@ function PanelFront({ panel, sel, onPick }: { panel: PanelWithBreakers; sel: num
     <div className="flex justify-center rounded-2xl p-3 sm:p-5" style={{ background: 'radial-gradient(120% 90% at 50% 0%,#dfe5ef,#c9d1de)' }}>
       <div className="w-full max-w-[520px] rounded-lg p-3 sm:p-5" style={{ background: 'linear-gradient(160deg,#c7ccd3,#a9afb8)', boxShadow: '0 18px 40px #0004, inset 0 0 0 3px #9aa1ab, inset 0 0 0 8px #d5d9df' }}>
         <div className="rounded p-2.5 sm:p-3" style={{ background: 'linear-gradient(170deg,#e9ecef,#cfd4da)', boxShadow: 'inset 0 2px 6px #0003' }}>
-          <div className="mb-1.5 flex justify-between text-[11px] font-extrabold tracking-wide text-slate-700">
+          <div className="mb-1.5 flex justify-between text-2xs font-extrabold tracking-wide text-slate-700">
             <span>{panel.name}</span><span>{panel.system}</span>
           </div>
           {panel.main && (
-            <div className="mx-auto mb-3 grid h-14 w-40 place-items-center rounded text-[11px] font-bold text-slate-200" style={{ background: 'linear-gradient(#2a2e35,#15181d)', boxShadow: '0 3px 6px #0005' }}>
+            <div className="mx-auto mb-3 grid h-14 w-40 place-items-center rounded text-2xs font-bold text-slate-200" style={{ background: 'linear-gradient(#2a2e35,#15181d)', boxShadow: '0 3px 6px #0005' }}>
               <div className="text-center"><span className="mx-auto mb-1 block h-3.5 w-14 rounded-sm bg-slate-600" />{panel.main}</div>
             </div>
           )}
@@ -218,7 +218,7 @@ function PanelFront({ panel, sel, onPick }: { panel: PanelWithBreakers; sel: num
                 <div key={r} className="contents">
                   <div className="flex h-9 items-center justify-center text-xs font-extrabold text-slate-600">{L}</div>
                   {slot(L)}
-                  <div className="flex h-9 items-center justify-center text-[10px] font-extrabold text-slate-500">{phaseOf(panel.system, L)}</div>
+                  <div className="flex h-9 items-center justify-center text-2xs font-extrabold text-slate-500">{phaseOf(panel.system, L)}</div>
                   {slot(R)}
                   <div className="flex h-9 items-center justify-center text-xs font-extrabold text-slate-600">{R}</div>
                 </div>
@@ -350,14 +350,14 @@ function Directory({ panel, siteName, linked, onPick }: { panel: PanelWithBreake
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-sm">
-              <thead><tr className="text-left text-xs uppercase tracking-wide text-ink-subtle"><th className="py-2 pr-2">#</th><th className="py-2 pr-2">Feeds</th><th className="py-2 pr-2">Room</th><th className="py-2 pr-2">Plan</th><th className="py-2 text-right">Breaker</th></tr></thead>
+              <thead><tr className="text-left text-xs text-ink-subtle"><th className="py-2 pr-2">#</th><th className="py-2 pr-2">Feeds</th><th className="py-2 pr-2">Room</th><th className="py-2 pr-2">Plan</th><th className="py-2 text-right">Breaker</th></tr></thead>
               <tbody className="divide-y divide-navy-100">
                 {panel.breakers.map((b: PanelBreaker) => (
                   <tr key={b.id} className="cursor-pointer hover:bg-navy-50/60" onClick={() => { onPick(b.n); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                     <td className="py-2 pr-2 font-bold">{circuitLabel(b)}</td>
                     <td className="py-2 pr-2">
                       {b.description || <span className="text-ink-subtle">{b.type === 'Spare' || b.type === 'Space' ? b.type : '—'}</span>}
-                      {b.type !== 'Standard' && b.type !== 'Spare' && b.type !== 'Space' && <span className="ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: BREAKER_TYPES[b.type] || '#e5e7eb', color: b.type === 'GFCI' ? '#333' : '#fff' }}>{b.type}</span>}
+                      {b.type !== 'Standard' && b.type !== 'Spare' && b.type !== 'Space' && <span className="ml-1.5 rounded px-1.5 py-0.5 text-2xs font-bold" style={{ background: BREAKER_TYPES[b.type] || '#e5e7eb', color: b.type === 'GFCI' ? '#333' : '#fff' }}>{b.type}</span>}
                     </td>
                     <td className="py-2 pr-2 text-ink-muted">{b.room}</td>
                     <td className="py-2 pr-2 text-ink-muted">{linked.get(b.id) ? `${linked.get(b.id)} devices` : ''}</td>

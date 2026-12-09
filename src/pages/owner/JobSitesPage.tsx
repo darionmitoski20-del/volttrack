@@ -194,7 +194,7 @@ function MapView({
                 <button
                   onClick={() => hasAddress && onSelect(s.id)}
                   disabled={!hasAddress}
-                  className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors ${
+                  className={`flex w-full items-start gap-2 px-4 py-3 text-left transition-colors ${
                     isSelected ? 'bg-volt-400/15' : hasAddress ? 'hover:bg-navy-50' : 'opacity-50'
                   }`}
                 >
@@ -268,7 +268,7 @@ function Stat({
         {Icon && <Icon className="h-3.5 w-3.5 text-ink-subtle" />}
         <span className={highlight ? 'font-semibold text-emerald-600' : 'font-semibold text-ink'}>{value}</span>
       </div>
-      <span className="text-[11px] uppercase tracking-wide text-ink-subtle">{label}</span>
+      <span className="text-2xs text-ink-subtle">{label}</span>
     </div>
   );
 }

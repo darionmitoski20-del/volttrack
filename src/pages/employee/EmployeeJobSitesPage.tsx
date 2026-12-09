@@ -176,7 +176,7 @@ function EmployeeMapView({
                 <button
                   onClick={() => hasAddress && onSelect(s.id)}
                   disabled={!hasAddress}
-                  className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors ${
+                  className={`flex w-full items-start gap-2 px-4 py-3 text-left transition-colors ${
                     isSelected ? 'bg-volt-400/15' : hasAddress ? 'hover:bg-navy-50' : 'opacity-50'
                   }`}
                 >

@@ -112,7 +112,7 @@ export function AuditPage() {
             key={c.key}
             onClick={() => selectQuick(c.key)}
             className={
-              'rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ' +
+              'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ' +
               (quick === c.key ? 'bg-navy-900 text-white' : 'bg-white text-ink-muted hover:bg-navy-100')
             }
           >

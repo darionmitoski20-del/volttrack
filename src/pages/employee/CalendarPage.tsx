@@ -56,7 +56,7 @@ export function CalendarPage() {
             <Button variant="secondary" size="sm" onClick={goPrev}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <h2 className="text-base font-bold uppercase tracking-wide text-ink">
+            <h2 className="text-base font-bold text-ink">
               {MONTH_NAMES[month]} {year}
             </h2>
             <Button variant="secondary" size="sm" onClick={goNext} disabled={isCurrentMonth}>
@@ -116,7 +116,7 @@ export function CalendarPage() {
               </div>
             ))}
             <div className="flex items-center justify-between rounded-2xl bg-navy-50 px-4 py-2.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">Total</span>
+              <span className="text-xs font-semibold text-ink-subtle">Total</span>
               <span className="text-sm font-bold text-navy-900">
                 {formatDuration(selectedData.totalMinutes)}
                 {myRate.data != null && (

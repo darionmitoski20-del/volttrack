@@ -26,7 +26,7 @@ export function NotificationsBell() {
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-2xs font-semibold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -53,7 +53,7 @@ export function NotificationsBell() {
                   setPushError(null);
                   push.subscribe().catch((e) => setPushError(e instanceof Error ? e.message : 'Could not enable notifications.'));
                 }}
-                className="flex w-full items-center gap-2.5 border-b border-navy-100 bg-volt-400/10 px-4 py-2.5 text-left text-xs font-medium text-ink hover:bg-volt-400/20"
+                className="flex w-full items-center gap-2 border-b border-navy-100 bg-volt-400/10 px-4 py-2.5 text-left text-xs font-medium text-ink hover:bg-volt-400/20"
               >
                 <BellRing className="h-4 w-4 shrink-0 text-navy-700" />
                 Enable push notifications for this device
@@ -71,7 +71,7 @@ export function NotificationsBell() {
                     key={n.id}
                     onClick={() => !n.is_read && markRead.mutate({ id: n.id })}
                     className={cn(
-                      'flex w-full flex-col items-start gap-0.5 border-b border-navy-50 px-4 py-3 text-left last:border-0 hover:bg-navy-50',
+                      'flex w-full flex-col items-start gap-1 border-b border-navy-50 px-4 py-3 text-left last:border-0 hover:bg-navy-50',
                       !n.is_read && 'bg-volt-400/5',
                     )}
                   >
@@ -80,7 +80,7 @@ export function NotificationsBell() {
                       {!n.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-volt-500" />}
                     </div>
                     <span className="text-xs text-ink-muted">{n.message}</span>
-                    <span className="text-[11px] text-ink-subtle">
+                    <span className="text-2xs text-ink-subtle">
                       {formatDateTime(n.created_at, timezone)}
                     </span>
                   </button>

@@ -104,7 +104,7 @@ export function EditMyEntryModal({
           )}
 
           <div>
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Date</p>
+            <p className="mb-1.5 text-2xs font-semibold text-ink-subtle">Date</p>
             <input
               type="date"
               value={date}
@@ -115,7 +115,7 @@ export function EditMyEntryModal({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Start</p>
+              <p className="mb-1.5 text-2xs font-semibold text-ink-subtle">Start</p>
               <input
                 type="time"
                 value={startTime}
@@ -124,7 +124,7 @@ export function EditMyEntryModal({
               />
             </div>
             <div>
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">End</p>
+              <p className="mb-1.5 text-2xs font-semibold text-ink-subtle">End</p>
               <input
                 type="time"
                 value={endTime}
@@ -135,7 +135,7 @@ export function EditMyEntryModal({
           </div>
 
           <div>
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Job Site</p>
+            <p className="mb-1.5 text-2xs font-semibold text-ink-subtle">Job Site</p>
             <div className="relative">
               <select
                 value={jobSiteId}
@@ -152,7 +152,7 @@ export function EditMyEntryModal({
           </div>
 
           <div>
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">Notes</p>
+            <p className="mb-1.5 text-2xs font-semibold text-ink-subtle">Notes</p>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}

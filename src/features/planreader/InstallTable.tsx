@@ -88,7 +88,7 @@ export function InstallTable({ items, notes, isOwner, projectName }: { items: Ai
       <div className="overflow-x-auto rounded-xl border border-navy-100">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="bg-navy-50 text-left text-xs uppercase tracking-wide text-ink-muted">
+            <tr className="bg-navy-50 text-left text-xs text-ink-muted">
               <th className="px-3 py-2">Sym</th>
               <th className="px-3 py-2">Device</th>
               <th className="px-3 py-2 text-right">Count</th>

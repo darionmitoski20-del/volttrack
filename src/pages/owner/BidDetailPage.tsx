@@ -73,7 +73,7 @@ export function BidDetailPage() {
         </div>
         {b.due_at && (
           <div className={cn('shrink-0 rounded-2xl border px-4 py-3 sm:text-right', open && d != null && d <= 3 ? 'border-red-300 bg-red-50 text-red-800' : 'border-navy-100 bg-white text-ink')}>
-            <p className="text-xs font-bold uppercase tracking-wide">Bid due</p>
+            <p className="text-xs font-bold">Bid due</p>
             <p className="text-lg font-bold">{formatDateTime(b.due_at, timezone)}</p>
             {open && d != null && <p className="text-sm font-medium">{d < 0 ? 'Past due' : d === 0 ? 'Due today' : `${d} day${d === 1 ? '' : 's'} left`}</p>}
           </div>
@@ -108,7 +108,7 @@ export function BidDetailPage() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <PlansCard bid={b} />
 
         <div className="space-y-5">
@@ -273,7 +273,7 @@ function WinModal({ open, bid, onClose, onDone }: { open: boolean; bid: BidRow; 
     <Modal open={open} onClose={onClose} title="Bid won – create job site" className="max-w-lg">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-subtle">Moves to the job site</p>
+          <p className="mb-2 text-xs font-bold text-ink-subtle">Moves to the job site</p>
           <ul className="space-y-1.5 text-sm">
             {['Name, address and GC', 'Plans with all Plan Reader counts, revisions and AI report', `Bid amount as job budget (${money(bid.amount)})`].map((t) => (
               <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{t}</li>

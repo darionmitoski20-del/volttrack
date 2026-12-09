@@ -93,7 +93,7 @@ export function InspectionsPage() {
       ) : (
         <div className="space-y-6">
           <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">Upcoming ({upcoming.length})</h2>
+            <h2 className="mb-2 text-sm font-semibold text-ink-muted">Upcoming ({upcoming.length})</h2>
             {upcoming.length ? (
               <div className="space-y-2">
                 {upcoming.map((r) => (
@@ -108,7 +108,7 @@ export function InspectionsPage() {
           </section>
           {past.length > 0 && (
             <section>
-              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">Past &amp; done ({past.length})</h2>
+              <h2 className="mb-2 text-sm font-semibold text-ink-muted">Past &amp; done ({past.length})</h2>
               <div className="space-y-2">
                 {past.map((r) => (
                   <InspectionCard key={r.id} r={r} today={today} isOwner={isOwner} me={userId} names={names}

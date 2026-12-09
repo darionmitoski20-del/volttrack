@@ -75,19 +75,19 @@ export function MaterialsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Card>
           <CardBody>
-            <p className="text-xs uppercase tracking-wide text-ink-subtle">Total Cost</p>
+            <p className="text-xs text-ink-subtle">Total Cost</p>
             <p className="mt-2 text-2xl font-semibold text-ink">${totalCost.toFixed(2)}</p>
           </CardBody>
         </Card>
         <Card>
           <CardBody>
-            <p className="text-xs uppercase tracking-wide text-ink-subtle">Materials</p>
+            <p className="text-xs text-ink-subtle">Materials</p>
             <p className="mt-2 text-2xl font-semibold text-ink">{materials.data?.length || 0}</p>
           </CardBody>
         </Card>
         <Card>
           <CardBody>
-            <p className="text-xs uppercase tracking-wide text-ink-subtle">Job Sites</p>
+            <p className="text-xs text-ink-subtle">Job Sites</p>
             <p className="mt-2 text-2xl font-semibold text-ink">{costs.data?.length || 0}</p>
           </CardBody>
         </Card>

@@ -459,7 +459,7 @@ export function PlanViewer({
             </span>
             {isOwner && queue.length > 0 && (
               <span className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2">
-                <span className="text-xs font-bold uppercase tracking-wide text-orange-700">Next ({queue.length} left, AI could not find where):</span>
+                <span className="text-xs font-bold text-orange-700">Next ({queue.length} left, AI could not find where):</span>
                 <b className="min-w-0 flex-1">{queue[0]}</b>
                 <button type="button" className="text-xs font-semibold text-ink-muted underline" onClick={() => saveQueue(queue.slice(1))}>Skip</button>
               </span>

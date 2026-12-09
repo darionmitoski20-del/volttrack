@@ -99,7 +99,7 @@ export function TimeEntriesPage({ switcher }: { switcher?: React.ReactNode } = {
             key={c.key}
             onClick={() => selectQuick(c.key)}
             className={
-              'rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ' +
+              'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ' +
               (quick === c.key ? 'bg-navy-900 text-white' : 'bg-white text-ink-muted hover:bg-navy-100')
             }
           >
@@ -161,7 +161,7 @@ export function TimeEntriesPage({ switcher }: { switcher?: React.ReactNode } = {
           <Card className="overflow-hidden p-0">
             {/* Desktop table */}
             <table className="hidden w-full text-sm md:table">
-              <thead className="border-b border-navy-100 bg-navy-50 text-left text-xs uppercase tracking-wide text-ink-subtle">
+              <thead className="border-b border-navy-100 bg-navy-50 text-left text-xs text-ink-subtle">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Employee</th>
                   <th className="px-4 py-2.5 font-medium">Job site</th>

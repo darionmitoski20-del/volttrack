@@ -96,14 +96,14 @@ function SwipeRow({
       <div className="absolute inset-y-0 right-0 flex w-32">
         <button
           onClick={() => { setOffset(0); onEdit(); }}
-          className="flex flex-1 flex-col items-center justify-center gap-1 bg-navy-700 text-[10px] font-semibold uppercase tracking-wide text-white"
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-navy-700 text-2xs font-semibold text-white"
         >
           <Pencil className="h-4 w-4" />
           Edit
         </button>
         <button
           onClick={() => { setOffset(0); onDelete(); }}
-          className="flex flex-1 flex-col items-center justify-center gap-1 bg-red-500 text-[10px] font-semibold uppercase tracking-wide text-white"
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-red-500 text-2xs font-semibold text-white"
         >
           <Trash2 className="h-4 w-4" />
           Delete
@@ -203,7 +203,7 @@ export function MyTimeEntriesPage() {
             key={c.key}
             onClick={() => setChip(c.key)}
             className={
-              'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ' +
+              'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ' +
               (chip === c.key ? 'bg-navy-900 text-white' : 'bg-white text-ink-muted hover:bg-navy-100')
             }
           >

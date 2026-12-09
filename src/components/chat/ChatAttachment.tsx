@@ -67,7 +67,7 @@ export function ChatAttachment({
       target="_blank"
       rel="noreferrer"
       download={name ?? undefined}
-      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors ${
+      className={`flex items-center gap-2 rounded-xl px-3 py-2 transition-colors ${
         isMe ? 'bg-navy-700 hover:bg-navy-600' : 'bg-navy-200 hover:bg-navy-300'
       }`}
     >

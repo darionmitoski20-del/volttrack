@@ -51,7 +51,7 @@ export function ChatWatcher() {
           const title = ch?.type === 'group' ? (ch.name ?? 'Group') : senderName;
           const body =
             msg.content ||
-            (msg.attachment_type === 'image' ? '📷 Photo' : msg.attachment_type === 'file' ? '📎 File' : '');
+            (msg.attachment_type === 'image' ? 'Photo' : msg.attachment_type === 'file' ? 'File' : '');
           const preview = body.length > 70 ? body.slice(0, 70) + '…' : body;
 
           showToast(title, preview);

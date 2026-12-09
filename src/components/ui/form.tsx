@@ -97,7 +97,7 @@ export const Checkbox = forwardRef<
   const generated = useId();
   const inputId = id ?? generated;
   return (
-    <label htmlFor={inputId} className={cn('flex items-center gap-2.5 text-sm text-ink', className)}>
+    <label htmlFor={inputId} className={cn('flex items-center gap-2 text-sm text-ink', className)}>
       <input
         ref={ref}
         id={inputId}

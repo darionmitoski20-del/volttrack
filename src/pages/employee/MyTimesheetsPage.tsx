@@ -156,13 +156,13 @@ function SubmitTimesheetModal({
       <div className="space-y-4">
         <div className="flex gap-4 rounded-xl bg-navy-50 p-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-ink-subtle">Regular</p>
+            <p className="text-xs text-ink-subtle">Regular</p>
             <p className="text-lg font-semibold text-ink">
               {preview ? formatDuration(preview.regular) : '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-ink-subtle">Overtime</p>
+            <p className="text-xs text-ink-subtle">Overtime</p>
             <p className="text-lg font-semibold text-orange-600">
               {preview ? formatDuration(preview.overtime) : '—'}
             </p>

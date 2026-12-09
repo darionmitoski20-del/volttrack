@@ -53,7 +53,7 @@ export function SetRateModal({
           </p>
         )}
         <div>
-          <label htmlFor="rate-input" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+          <label htmlFor="rate-input" className="mb-1.5 block text-2xs font-semibold text-ink-subtle">
             Hourly rate ($)
           </label>
           <input
