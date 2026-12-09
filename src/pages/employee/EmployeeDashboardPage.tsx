@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
-import { MyVanAlert } from '@/features/vehicles/MyVanAlert';
-import { Clock, Plus } from 'lucide-react';
+import { useMyAssignedSites } from '@/hooks/useAssignments';
+import { useInspections } from '@/hooks/useInspections';
+import { useVehicles, useVehicleServices, vehicleFlags } from '@/hooks/useVehicles';
+import { Clock } from 'lucide-react';
 import { formatDuration, formatDate, formatTime, minutesBetween, currentWeekStart } from '@/lib/datetime';
 import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -15,14 +17,12 @@ import { useState } from 'react';
 import { AddHoursModal } from '@/components/forms/AddHoursModal';
 import { EditMyEntryModal } from '@/components/forms/EditMyEntryModal';
 
-function StatBox({ label, value, money }: { label: string; value: string; money?: boolean }) {
+function Tile({ to, title, sub, warn }: { to: string; title: string; sub: string; warn?: boolean }) {
   return (
-    <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-card">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">{label}</p>
-      <p className={`mt-1.5 text-2xl font-bold tabular-nums ${money ? 'text-volt-600' : 'text-ink'}`}>
-        {value}
-      </p>
-    </div>
+    <Link to={to} className="block rounded-[18px] bg-white p-4 transition-colors active:bg-navy-50">
+      <b className="block text-base font-bold text-ink">{title}</b>
+      <span className={`block truncate text-[13px] ${warn ? 'font-semibold text-amber-700' : 'text-ink-muted'}`}>{sub}</span>
+    </Link>
   );
 }
 
@@ -34,6 +34,10 @@ export function EmployeeDashboardPage() {
   const summary = useMyHoursSummary();
   const recent = useTimeEntries({ employeeId: userId });
   const timesheets = useMyTimesheets();
+  const sites = useMyAssignedSites();
+  const inspections = useInspections();
+  const vehicles = useVehicles();
+  const vehicleServices = useVehicleServices();
 
   const recentEntries = (recent.data ?? []).slice(0, 3);
   const fmt = (m: number | undefined) => (m != null ? formatDuration(m) : '—');
@@ -58,81 +62,96 @@ export function EmployeeDashboardPage() {
         ? `${otherPendingWeeks} week${otherPendingWeeks === 1 ? '' : 's'}`
         : '0m';
 
+  const firstName = (profile?.full_name ?? '').split(' ')[0] || 'there';
+  const initials = (profile?.full_name ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: timezone }));
+  const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const weekPct = Math.min(100, Math.round(((s?.weekMinutes ?? 0) / (40 * 60)) * 100));
+
+  // where you work: the site of your latest shift, else your first active assigned site
+  const lastSite = recent.data?.[0]?.job_site_id ?? null;
+  const activeSites = (sites.data ?? []).filter((x) => x.status === 'active' || x.status === 'planned');
+  const site = activeSites.find((x) => x.id === lastSite) ?? activeSites[0] ?? (sites.data ?? []).find((x) => x.id === lastSite) ?? null;
+  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: timezone });
+  const nextInspection = site ? (inspections.data ?? [])
+    .filter((i) => i.job_site_id === site.id && i.inspection_date >= todayKey && !['passed', 'failed', 'cancelled'].includes(i.status))
+    .sort((a, b) => a.inspection_date.localeCompare(b.inspection_date))[0] : undefined;
+  const myVan = (vehicles.data ?? []).find((v) => v.driver_id === userId);
+  const vanFlag = myVan ? vehicleFlags(myVan, vehicleServices.data ?? [])[0] : undefined;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Greeting */}
-      <div>
-        <h1 className="text-xl font-semibold text-ink">
-          Hi {(profile?.full_name ?? '').split(' ')[0] || 'there'} 👋
-        </h1>
-        <p className="mt-0.5 text-sm text-ink-muted">{formatDate(new Date(), timezone)}</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted">{formatDate(new Date(), timezone)}</p>
+          <h1 className="mt-0.5 truncate text-[26px] font-extrabold tracking-tight text-ink">{hello}, {firstName}</h1>
+        </div>
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy-900 text-[15px] font-bold text-white lg:hidden">{initials}</div>
       </div>
 
-      <MyVanAlert />
-
-      {/* Today hero card */}
-      <div className="rounded-2xl bg-navy-900 p-5 shadow-card">
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-navy-300">Today</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-white">
+      {/* Today */}
+      <section className="space-y-3.5 rounded-[22px] bg-white p-[18px] shadow-[0_1px_2px_rgba(15,31,58,0.06),0_8px_24px_rgba(15,31,58,0.06)]">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-semibold text-ink-muted">Today</p>
+            <p className="mt-0.5 text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-ink">
               {fmt(s?.todayMinutes)}
+              {hasRate && <span className="ml-2 text-base font-semibold text-ink-subtle">{formatMoney(s?.todayEarnings ?? 0)}</span>}
             </p>
-            {hasRate && (
-              <p className="mt-0.5 text-sm font-semibold tabular-nums text-volt-400">
-                {formatMoney(s?.todayEarnings ?? 0)}
-              </p>
-            )}
           </div>
-          <button
-            onClick={() => setShowAddHours(true)}
-            className="flex shrink-0 items-center gap-2 rounded-xl bg-volt-500 px-4 py-3 text-sm font-bold text-navy-900 shadow-sm transition-colors hover:bg-volt-400 active:bg-volt-600"
-          >
-            <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
-            Add hours
-          </button>
+          <p className="text-right text-[13px] text-ink-muted">This week<br /><b className="text-[15px] text-ink">{fmt(s?.weekMinutes)} of 40h</b></p>
         </div>
-      </div>
+        <div className="h-2 overflow-hidden rounded-full bg-navy-50"><div className="h-full rounded-full bg-volt-500" style={{ width: `${weekPct}%` }} /></div>
+        <button
+          onClick={() => setShowAddHours(true)}
+          className="h-[54px] w-full rounded-2xl bg-volt-500 text-[17px] font-bold text-navy-900 transition-colors hover:bg-volt-400 active:bg-volt-600"
+        >
+          Add today's hours
+        </button>
+        {toSubmitValue !== '0m' && (
+          <Link to="/me/timesheets" className="flex justify-between border-t border-navy-50 pt-3 text-sm">
+            <span className="text-ink-muted">Timesheet to submit</span>
+            <span className="font-semibold text-ink">{toSubmitValue} ›</span>
+          </Link>
+        )}
+      </section>
 
-      {/* Hours grid */}
-      <div>
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">Hours</p>
-        <div className="grid grid-cols-2 gap-3">
-          <StatBox label="This Week" value={fmt(s?.weekMinutes)} />
-          <StatBox label="This Month" value={fmt(s?.monthMinutes)} />
-        </div>
-      </div>
-
-      {/* Timesheets */}
-      <div>
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">Timesheets</p>
-        <Link to="/me/timesheets" className="block">
-          <StatBox label="To submit" value={toSubmitValue} />
-        </Link>
-      </div>
-
-      {/* Earnings grid — only when the owner has set an hourly rate */}
-      {hasRate && (
-        <div>
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">Earnings</p>
-          <div className="grid grid-cols-2 gap-3">
-            <StatBox money label="This Week" value={formatMoney(s?.weekEarnings ?? 0)} />
-            <StatBox money label="This Month" value={formatMoney(s?.monthEarnings ?? 0)} />
-            <StatBox label="Total Hours" value={fmt(s?.totalMinutes)} />
-            <StatBox money label="Total" value={formatMoney(s?.totalEarnings ?? 0)} />
+      {/* Where you work */}
+      {site && (
+        <section className="space-y-3 rounded-[22px] bg-white p-[18px]">
+          <p className="text-[13px] font-semibold text-ink-muted">You work at</p>
+          <div>
+            <p className="text-[19px] font-bold text-ink">{site.name}</p>
+            {site.address && <p className="mt-0.5 text-sm text-ink-muted">{site.address}</p>}
           </div>
-        </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link to={`/me/job-sites/${site.id}/plans`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Plans</Link>
+            {site.address
+              ? <a href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`} target="_blank" rel="noreferrer" className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Directions</a>
+              : <Link to={`/me/job-sites/${site.id}/punch`} className="grid h-[46px] place-items-center rounded-2xl bg-[#eef2fb] text-[15px] font-semibold text-navy-900">Punch list</Link>}
+          </div>
+          {nextInspection && (
+            <div className="flex justify-between border-t border-navy-50 pt-3 text-sm">
+              <span className="text-ink-muted">{nextInspection.type} inspection</span>
+              <span className="font-semibold text-amber-700">{new Date(`${nextInspection.inspection_date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+            </div>
+          )}
+        </section>
       )}
-      {!hasRate && (
-        <div className="grid grid-cols-2 gap-3">
-          <StatBox label="Total" value={fmt(s?.totalMinutes)} />
-        </div>
-      )}
+
+      {/* Tools */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <Tile to="/me/ask" title="Ask Volt" sub="Ask anything" />
+        <Tile to="/me/materials" title="Materials" sub="Scan a receipt" />
+        <Tile to="/me/bender" title="Pipe bender" sub="Offsets, saddles" />
+        <Tile to="/me/vehicle" title="My van" sub={myVan ? (vanFlag?.text ?? 'All good') : 'No van'} warn={!!vanFlag} />
+      </div>
 
       {/* Recent shifts — last 3, tap to edit */}
-      <Card>
+      <Card className="rounded-[22px] border-0 shadow-none">
         <CardHeader className="flex items-center justify-between">
-          <CardTitle>Recent Hours</CardTitle>
+          <CardTitle>Recent hours</CardTitle>
           <Link to="/me/time-entries" className="text-sm font-medium text-navy-700 hover:text-ink">
             View all
           </Link>

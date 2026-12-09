@@ -37,7 +37,7 @@ export function TopHeader() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg p-1 hover:bg-navy-100 lg:hidden"
+            className="hidden"
             aria-label="Menu"
           >
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
