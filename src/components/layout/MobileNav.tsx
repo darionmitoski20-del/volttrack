@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Home, MapPin, Menu, MessageSquare, Plus, Sparkles, Users, X } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Home, MapPin, Menu, MessageSquare, Plus, Sparkles, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { mobileNavFor, type NavItem } from './nav';
+import { mobileNavFor } from './nav';
+import { MoreSheet } from './MoreSheet';
 import { ChatBadge } from '@/components/chat/ChatBadge';
 import { AddHoursModal } from '@/components/forms/AddHoursModal';
 
@@ -75,35 +76,12 @@ export function MobileNav() {
         </div>
       </nav>
 
-      {moreOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end lg:hidden" role="dialog" aria-modal="true" aria-label="More">
-          <button type="button" aria-label="Close" className="absolute inset-0 bg-navy-900/40" onClick={() => setMoreOpen(false)} />
-          <div className="relative max-h-[80vh] overflow-y-auto rounded-t-[26px] bg-[#f6f7fb] px-4 pb-6 pt-3" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
-            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-navy-200" />
-            <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="text-xl font-extrabold text-ink">More</h2>
-              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink-muted"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="overflow-hidden rounded-[20px] bg-white">
-              {rest.map((i, k) => <MoreRow key={i.to} item={i} first={k === 0} />)}
-            </div>
-          </div>
-        </div>
-      )}
+      {moreOpen && <MoreSheet items={rest} onClose={() => setMoreOpen(false)} />}
 
       {isEmployee && (
         <AddHoursModal open={showAddHours} onClose={() => setShowAddHours(false)} />
       )}
     </>
-  );
-}
-
-function MoreRow({ item, first }: { item: NavItem; first: boolean }) {
-  return (
-    <Link to={item.to} className={cn('flex items-center justify-between px-4 py-[15px] text-base font-medium text-ink active:bg-navy-50', !first && 'border-t border-[#f0f2f6]')}>
-      {item.label}
-      <span className="text-xl text-ink-subtle">›</span>
-    </Link>
   );
 }
 
