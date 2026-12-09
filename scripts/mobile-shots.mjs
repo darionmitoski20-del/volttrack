@@ -74,7 +74,7 @@ for (const dev of sizes) {
       }
     }
     // the menu
-    const menu = page.getByRole('button', { name: 'Menu' });
+    const menu = page.getByRole('button', { name: 'More', exact: true });
     if (await menu.isVisible().catch(() => false)) { await menu.click(); await shot(page, `${dev.name}-${role}-menu`); await page.keyboard.press('Escape'); }
     // add hours modal (employee)
     if (role === 'employee') {
