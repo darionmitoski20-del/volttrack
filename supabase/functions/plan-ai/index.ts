@@ -8,6 +8,7 @@
 //   action "poll_ask"  (member) : checks a question and saves the answer
 //   action "parse_receipt" (member): reads a store receipt photo / PDF into material lines
 //   action "assistant"     (member): Ask Volt assistant (company data + electrical help, read-only)
+//   action "garage_scan"   (owner):  photo of a shelf -> list of materials;  "garage_ask" (member): "do we have …?"
 //   action "vehicle_scan"  (member): reads a vehicle document, shop receipt, fuel receipt or odometer photo (cheap model)
 //   no action, images  (owner)  : reads legend / schedule page images (returns JSON)
 //
@@ -1084,6 +1085,67 @@ Deno.serve(async (req) => {
       if (rt?.waitUntil) rt.waitUntil(refresh().catch(() => {})); else await refresh().catch(() => {});
 
       return json({ chat_id: chatId, message: { id: saved?.id, role: 'assistant', content: answer, created_at: saved?.created_at }, usage: { questions: usage?.questions ?? 0, photos: usage?.photos ?? 0 }, cheap, model: usedModel });
+    }
+
+    // ---------------------------------------------------------------- Garage: photo of a shelf -> items (owner), "do we have …?" (member)
+    if (action === 'garage_scan') {
+      if (!isOwner) return json({ error: 'Only the owner can add to the garage' }, 403);
+      const data = String(body.image ?? '');
+      const mime = String(body.image_mime ?? 'image/jpeg');
+      if (data.length < 100) return json({ error: 'Add a photo' }, 400);
+      if (data.length > 14_000_000) return json({ error: 'The photo is too big' }, 400);
+      if (!/^image\/(png|jpe?g|webp|gif)$/.test(mime)) return json({ error: 'Use a JPG or PNG photo' }, 400);
+      if (PROVIDER !== 'openai' || !OPENAI_KEY) return json({ error: 'AI is not set up' }, 500);
+      const prompt = `This is a photo of electrical materials in a contractor's garage or shop. List every distinct product you can see.
+Return ONLY JSON: {"items":[{"name":"short product name an electrician would search for, e.g. 12/2 MC cable, 3/4\\" EMT, 4\\" square box, 20A GFCI receptacle, Wago 221-413","unit":"how it is counted, e.g. 250 ft roll, 10 ft stick, box of 25, each","count":number you can see (whole packages; estimate if partly hidden),"category":"Wire|Pipe|Fittings|Boxes|Devices|Tools|Other"}]}
+Read labels for sizes and brands. Do not invent items you cannot see. Max 20 items.`;
+      let answer = ''; let lastErr = '';
+      for (const model of [Deno.env.get('GARAGE_MODEL'), 'gpt-6.1-terra', 'gpt-5-mini', 'gpt-4.1-mini'].filter(Boolean) as string[]) {
+        const r = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ model, input: [{ role: 'user', content: [{ type: 'input_image', image_url: `data:${mime};base64,${data}`, detail: 'high' }, { type: 'input_text', text: prompt }] }], text: { format: { type: 'json_object' } }, ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}) }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (r.ok) { answer = openaiText(out); break; }
+        lastErr = out?.error?.message ?? `HTTP ${r.status}`;
+        if (!/model|not found|does not exist|access/i.test(lastErr)) break;
+      }
+      if (!answer) return json({ error: lastErr || 'AI did not answer' }, 502);
+      const parsed = parseJson(answer) as { items?: unknown[] } | null;
+      return json({ items: Array.isArray(parsed?.items) ? parsed!.items.slice(0, 20) : [] });
+    }
+
+    if (action === 'garage_ask') {
+      const q = String(body.question ?? '').trim().slice(0, 300);
+      if (!q) return json({ error: 'Write a question' }, 400);
+      if (PROVIDER !== 'openai' || !OPENAI_KEY) return json({ error: 'AI is not set up' }, 500);
+      const { data: items } = await admin.from('garage_items').select('id, name, unit, qty, location').eq('company_id', company_id).order('name').limit(600);
+      // deno-lint-ignore no-explicit-any
+      const list = (items ?? []).map((i: any) => `${i.id} | ${i.name} | ${i.unit} | qty ${Number(i.qty)} | ${i.location ?? ''}`).join('\n');
+      const prompt = `You answer "do we have …" questions about a contractor's garage stock. Reply in the language of the question.
+GARAGE (id | name | unit | qty | where):
+${list || '(empty)'}
+
+QUESTION: ${q}
+
+Return ONLY JSON: {"item_ids":["id of the best match", "up to 3"],"answer":"one short sentence: yes/no, how many and where; if they ask for a length (e.g. 250 ft) and the unit is a roll of known length, say if the total is enough"}
+If nothing matches, item_ids is [] and say it is not in the garage. Never invent items.`;
+      let answer = '';
+      for (const model of ['gpt-5-nano', 'gpt-4.1-nano', 'gpt-5-mini']) {
+        const r = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ model, input: prompt, text: { format: { type: 'json_object' } }, ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}) }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (r.ok) { answer = openaiText(out); break; }
+        if (!/model|not found|does not exist|access/i.test(out?.error?.message ?? '')) break;
+      }
+      const parsed = (parseJson(answer) ?? {}) as { item_ids?: string[]; answer?: string };
+      // deno-lint-ignore no-explicit-any
+      const valid = new Set((items ?? []).map((i: any) => i.id));
+      return json({ item_ids: (parsed.item_ids ?? []).filter((id) => valid.has(id)).slice(0, 3), answer: String(parsed.answer ?? '') });
     }
 
     // ---------------------------------------------------------------- vehicle document / receipt / odometer photo (cheap model)

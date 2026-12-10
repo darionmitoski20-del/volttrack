@@ -502,6 +502,33 @@ export interface CompanyBilling {
   updated_at: string;
 }
 
+export interface GarageItem {
+  id: string;
+  company_id: string;
+  name: string;
+  unit: string;
+  category: string;
+  qty: number;
+  min_qty: number;
+  location: string | null;
+  photo_path: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GarageMove {
+  id: string;
+  item_id: string;
+  company_id: string;
+  user_id: string | null;
+  change: number;
+  kind: 'take' | 'add' | 'adjust';
+  job_site_id: string | null;
+  note: string | null;
+  created_at: string;
+}
+
 export interface AiChat {
   id: string;
   company_id: string;
@@ -666,6 +693,8 @@ export interface Database {
       inspections: TableDef<Inspection>;
       bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
+      garage_items: TableDef<GarageItem>;
+      garage_moves: TableDef<GarageMove>;
       ai_chats: TableDef<AiChat>;
       ai_messages: TableDef<AiMessage>;
       ai_usage_daily: TableDef<AiUsageDaily>;

@@ -17,6 +17,7 @@ import {
   FileStack,
   Ruler,
   Truck,
+  Warehouse,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ const OWNER_NAV: NavItem[] = [
   { to: '/app/timesheets', label: 'Timesheets', icon: CalendarCheck },
   { to: '/app/inspections', label: 'Inspections', icon: ClipboardCheck },
   { to: '/app/materials', label: 'Materials', icon: Package },
+  { to: '/app/garage', label: 'Garage', icon: Warehouse },
   { to: '/app/vehicles', label: 'Vehicles', icon: Truck },
   { to: '/app/reports', label: 'Reports', icon: BarChart3 },
   { to: '/app/analysis', label: 'Analysis', icon: TrendingUp },
@@ -60,6 +62,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/bender', label: 'Pipe Bender', icon: Ruler },             // [10]
   { to: '/me/vehicle', label: 'My Van', icon: Truck },                 // [11]
   { to: '/me/ask', label: 'Ask Volt', icon: Sparkles },                // [12]
+  { to: '/me/garage', label: 'Garage', icon: Warehouse },              // [13]
 ];
 
 export interface NavOptions {
