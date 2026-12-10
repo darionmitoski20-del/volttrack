@@ -8,7 +8,7 @@ import { COMMON_TIMEZONES } from '@/lib/datetime';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useCompany, useUpdateCompany } from '@/hooks/useCompany';
 import { useRequestTimesheetSubmission } from '@/hooks/useTimesheets';
-import { useBackups, useGenerateBackup, downloadBackup } from '@/hooks/useBackups';
+import { useBackups, downloadBackup } from '@/hooks/useBackups';
 import { PageHeader } from '@/components/ui/widgets';
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -45,7 +45,6 @@ export function SettingsPage() {
   const { refresh } = useAuth();
   const requestSubmission = useRequestTimesheetSubmission();
   const backups = useBackups();
-  const generateBackup = useGenerateBackup();
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [reminderSent, setReminderSent] = useState(false);
@@ -252,31 +251,11 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-1.5">
             Data backups
-            <InfoTooltip text="A full snapshot of your team, job sites, time entries, timesheets and materials is generated automatically on the 1st of every month. You can also trigger one on demand." />
+            <InfoTooltip text="A full snapshot of your team, job sites, time entries, timesheets and materials is generated automatically on the 1st of every month." />
           </CardTitle>
         </CardHeader>
         <CardBody>
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-ink-muted">
-              Runs automatically each month. Trigger one now to capture today's data.
-            </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              fullWidth
-              className="sm:w-auto"
-              icon={<DatabaseBackup className="h-4 w-4" />}
-              loading={generateBackup.isPending}
-              onClick={() => generateBackup.mutate()}
-            >
-              Generate backup now
-            </Button>
-          </div>
-          {generateBackup.isError && (
-            <p role="alert" className="mb-3 text-xs font-medium text-red-600">
-              {errorMessage(generateBackup.error, 'Could not generate backup.')}
-            </p>
-          )}
+          <p className="mb-4 text-sm text-ink-muted">Runs automatically on the 1st of every month.</p>
 
           {backups.isLoading ? (
             <SkeletonRows rows={2} />
@@ -305,7 +284,7 @@ export function SettingsPage() {
             <EmptyState
               icon={DatabaseBackup}
               title="No backups yet"
-              description="Your first automatic backup runs on the 1st of next month, or generate one now."
+              description="Your first automatic backup runs on the 1st of next month."
             />
           )}
         </CardBody>
