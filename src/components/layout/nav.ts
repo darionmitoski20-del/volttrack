@@ -18,6 +18,7 @@ import {
   Ruler,
   Truck,
   Warehouse,
+  CalendarClock,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ const OWNER_NAV: NavItem[] = [
   { to: '/app/ask', label: 'Ask Volt', icon: Sparkles },
   { to: '/app/employees', label: 'Employees', icon: Users },
   { to: '/app/live-hours', label: 'Live Hours', icon: Zap },
+  { to: '/app/schedule', label: 'Schedule', icon: CalendarClock },
   { to: '/app/job-sites', label: 'Job Sites', icon: MapPin },
   { to: '/app/bids', label: 'Bids', icon: FileStack },
   { to: '/app/timesheets', label: 'Timesheets', icon: CalendarCheck },
@@ -63,6 +65,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/vehicle', label: 'My Van', icon: Truck },                 // [11]
   { to: '/me/ask', label: 'Ask Volt', icon: Sparkles },                // [12]
   { to: '/me/garage', label: 'Garage', icon: Warehouse },              // [13]
+  { to: '/me/schedule', label: 'Schedule', icon: CalendarClock },       // [14]
 ];
 
 export interface NavOptions {

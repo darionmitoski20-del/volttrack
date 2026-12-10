@@ -502,6 +502,27 @@ export interface CompanyBilling {
   updated_at: string;
 }
 
+export interface ScheduleSite {
+  id: string;
+  company_id: string;
+  day: string;
+  job_site_id: string;
+  start_time: string;
+  note: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface ScheduleCrew {
+  id: string;
+  schedule_id: string;
+  company_id: string;
+  day: string;
+  user_id: string;
+  seen_at: string | null;
+  created_at: string;
+}
+
 export interface GarageItem {
   id: string;
   company_id: string;
@@ -693,6 +714,8 @@ export interface Database {
       inspections: TableDef<Inspection>;
       bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
+      schedule_sites: TableDef<ScheduleSite>;
+      schedule_crew: TableDef<ScheduleCrew>;
       garage_items: TableDef<GarageItem>;
       garage_moves: TableDef<GarageMove>;
       ai_chats: TableDef<AiChat>;

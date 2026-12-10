@@ -13,7 +13,7 @@ import type { NavItem } from './nav';
 const SUB: Record<string, string> = {
   '/me/time-entries': 'Shifts', '/me/timesheets': 'Send week', '/me/calendar': 'Month',
   '/me/job-sites': 'Your sites', '/me/inspections': 'Upcoming', '/me/stats': 'Your month',
-  '/me/materials': 'Receipts', '/me/garage': 'Shop stock', '/app/garage': 'Shop stock', '/me/bender': 'Offsets', '/me/vehicle': 'Dates',
+  '/me/materials': 'Receipts', '/me/garage': 'Shop stock', '/me/schedule': 'Where you go', '/app/schedule': 'Who goes where', '/app/garage': 'Shop stock', '/me/bender': 'Offsets', '/me/vehicle': 'Dates',
   '/app/live-hours': 'Working now', '/app/bids': 'Due dates', '/app/timesheets': 'Approve',
   '/app/inspections': 'Schedule', '/app/materials': 'Receipts', '/app/vehicles': 'Vans',
   '/app/reports': 'Export', '/app/analysis': 'Trends', '/app/chat': 'Team chat', '/app/settings': 'Company',

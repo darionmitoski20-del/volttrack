@@ -34,6 +34,7 @@ import { BenderPage } from '@/pages/employee/BenderPage';
 import { MyVehiclePage } from '@/pages/employee/MyVehiclePage';
 import { AskVoltPage } from '@/pages/AskVoltPage';
 import { GaragePage } from '@/pages/GaragePage';
+import { SchedulePage } from '@/pages/SchedulePage';
 import { VehiclesPage } from '@/pages/owner/VehiclesPage';
 import { MyTimesheetsPage } from '@/pages/employee/MyTimesheetsPage';
 import { EmployeeJobSitesPage } from '@/pages/employee/EmployeeJobSitesPage';
@@ -100,6 +101,7 @@ const router = createBrowserRouter([
                   { path: 'vehicles', element: <VehiclesPage /> },
                   { path: 'ask', element: <AskVoltPage /> },
                   { path: 'garage', element: <GaragePage /> },
+                  { path: 'schedule', element: <SchedulePage /> },
                   { path: 'reports', element: <ReportsPage /> },
                   { path: 'live-hours', element: <LiveHoursPage /> },
                   { path: 'analysis', element: <AnalysisPage /> },
@@ -132,6 +134,7 @@ const router = createBrowserRouter([
                   { path: 'vehicle', element: <MyVehiclePage /> },
                   { path: 'ask', element: <AskVoltPage /> },
                   { path: 'garage', element: <GaragePage /> },
+                  { path: 'schedule', element: <SchedulePage /> },
                   { path: 'stats', element: <EmployeeStatsPage /> },
                   { path: 'profile', element: <EmployeeProfilePage /> },
                 ],
