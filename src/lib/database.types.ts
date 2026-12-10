@@ -67,6 +67,8 @@ export interface Company {
   logo_url: string | null;
   ot_multiplier: number;
   mount_standards?: Record<string, string> | null;
+  /** Bids feature on (default) or off. Missing until migration 0043 runs, so treat missing as on. */
+  bids_enabled?: boolean | null;
   overtime_alert_hours: number;
   created_at: string;
   updated_at: string;

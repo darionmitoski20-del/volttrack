@@ -62,11 +62,17 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/me/ask', label: 'Ask Volt', icon: Sparkles },                // [12]
 ];
 
-export function navFor(role: Role): NavItem[] {
-  return role === 'owner' ? OWNER_NAV : EMPLOYEE_NAV;
+export interface NavOptions {
+  /** Owner turned Bids off in Settings: hide it from the menu. */
+  bidsEnabled?: boolean;
+}
+
+export function navFor(role: Role, opts: NavOptions = {}): NavItem[] {
+  if (role !== 'owner') return EMPLOYEE_NAV;
+  return opts.bidsEnabled === false ? OWNER_NAV.filter((i) => i.to !== '/app/bids') : OWNER_NAV;
 }
 
 /** Bottom-nav items for employees (Clock action is rendered separately). */
-export function mobileNavFor(role: Role): NavItem[] {
-  return navFor(role);
+export function mobileNavFor(role: Role, opts: NavOptions = {}): NavItem[] {
+  return navFor(role, opts);
 }

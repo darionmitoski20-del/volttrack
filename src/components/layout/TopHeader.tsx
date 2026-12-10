@@ -3,6 +3,7 @@ import { useNavigate, NavLink } from 'react-router-dom';
 import { ChevronDown, LogOut, UserRound, Settings, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useBidsEnabled } from '@/hooks/useCompany';
 import { navFor } from './nav';
 import { Avatar } from '@/components/ui/widgets';
 import { Logo } from './Logo';
@@ -15,7 +16,8 @@ export function TopHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const name = profile?.full_name ?? 'Account';
-  const items = navFor(role ?? 'employee');
+  const bidsEnabled = useBidsEnabled();
+  const items = navFor(role ?? 'employee', { bidsEnabled });
 
   useEffect(() => {
     if (!mobileMenuOpen) return;

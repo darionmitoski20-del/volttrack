@@ -88,3 +88,24 @@ export function useUploadCompanyLogo() {
     },
   });
 }
+
+/** Is the Bids feature on for this company? On unless the owner turned it off in Settings. */
+export function useBidsEnabled(): boolean {
+  const company = useCompany();
+  return company.data?.bids_enabled !== false;
+}
+
+/** Owner turns the Bids feature on or off. */
+export function useSetBidsEnabled() {
+  const { companyId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const { error } = await supabase.from('companies').update({ bids_enabled: enabled } as never).eq('id', companyId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['company', companyId] });
+    },
+  });
+}

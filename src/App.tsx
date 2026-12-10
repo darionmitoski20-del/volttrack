@@ -3,6 +3,7 @@ import { RouteError } from '@/components/RouteError';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ProtectedRoute, RequireCompany, RoleRoute } from '@/routes/guards';
 import { AppShell } from '@/components/layout/AppShell';
+import { RequireBids } from '@/components/layout/RequireBids';
 
 // Auth pages
 import { SignIn } from '@/pages/auth/SignIn';
@@ -83,9 +84,14 @@ const router = createBrowserRouter([
                   { path: 'job-sites', element: <JobSitesPage /> },
                   { path: 'job-sites/:id', element: <JobSiteDetailPage /> },
                   { path: 'job-sites/:id/plans', element: <PlanReaderPage /> }, { path: 'job-sites/:id/punch', element: <PunchListPage /> }, { path: 'job-sites/:id/panels', element: <PanelsPage /> },
-                  { path: 'bids', element: <BidsPage /> },
-                  { path: 'bids/:id', element: <BidDetailPage /> },
-                  { path: 'bids/:id/plans', element: <PlanReaderPage /> },
+                  {
+                    element: <RequireBids />,
+                    children: [
+                      { path: 'bids', element: <BidsPage /> },
+                      { path: 'bids/:id', element: <BidDetailPage /> },
+                      { path: 'bids/:id/plans', element: <PlanReaderPage /> },
+                    ],
+                  },
                   { path: 'time-entries', element: <Navigate to="/app/timesheets?view=shifts" replace /> },
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },

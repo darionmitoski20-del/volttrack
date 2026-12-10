@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Download, DatabaseBackup } from 'lucide-react';
+import { Download, DatabaseBackup, FileStack } from 'lucide-react';
 import { errorMessage } from '@/lib/supabase';
 import { COMMON_TIMEZONES } from '@/lib/datetime';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useCompany, useUpdateCompany } from '@/hooks/useCompany';
+import { useCompany, useUpdateCompany, useBidsEnabled, useSetBidsEnabled } from '@/hooks/useCompany';
 import { useRequestTimesheetSubmission } from '@/hooks/useTimesheets';
 import { useBackups, useGenerateBackup, downloadBackup } from '@/hooks/useBackups';
 import { PageHeader } from '@/components/ui/widgets';
@@ -248,6 +248,8 @@ export function SettingsPage() {
         </form>
       )}
 
+      <FeaturesCard />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-1.5">
@@ -311,6 +313,65 @@ export function SettingsPage() {
         </CardBody>
       </Card>
     </div>
+  );
+}
+
+/** Owner turns parts of the app on or off. Saves right away, no Save button. */
+function FeaturesCard() {
+  const company = useCompany();
+  const bidsEnabled = useBidsEnabled();
+  const setBids = useSetBidsEnabled();
+  const [error, setError] = useState<string | null>(null);
+  const on = setBids.isPending && setBids.variables !== undefined ? setBids.variables : bidsEnabled;
+
+  const toggle = () => {
+    setError(null);
+    setBids.mutate(!on, {
+      onError: (err) => {
+        const msg = errorMessage(err, 'Could not save.');
+        setError(/bids_enabled/i.test(msg) ? 'The database is not updated yet. Run migration 0043 in Supabase, then try again.' : msg);
+      },
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-1.5">
+          Features
+          <InfoTooltip text="Turn off what your company does not use. It disappears from the menu and the dashboard. Nothing is deleted: turn it back on to see everything again." />
+        </CardTitle>
+      </CardHeader>
+      <CardBody>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-navy-50 text-navy-700">
+              <FileStack className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p id="bids-toggle-label" className="text-sm font-medium text-ink">Bids</p>
+              <p className="text-xs text-ink-subtle">Track bids, walkthroughs and due dates. Turn off if you do not bid on work.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-labelledby="bids-toggle-label"
+            disabled={company.isLoading || setBids.isPending}
+            onClick={toggle}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? 'bg-volt-500' : 'bg-navy-200'}`}
+          >
+            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-6' : 'left-1'}`} />
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+            {error}
+          </p>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 

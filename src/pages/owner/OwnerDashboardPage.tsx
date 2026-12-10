@@ -9,7 +9,7 @@ import { useJobSites } from '@/hooks/useJobSites';
 import { useInvitations } from '@/hooks/useInvitations';
 import { useTimesheets } from '@/hooks/useTimesheets';
 import { useActiveWorkers } from '@/hooks/useActiveWorkers';
-import { useCompany } from '@/hooks/useCompany';
+import { useCompany, useBidsEnabled } from '@/hooks/useCompany';
 import { useEmployeeRates } from '@/hooks/useRates';
 import { useBids } from '@/hooks/useBids';
 import { useInspections } from '@/hooks/useInspections';
@@ -45,6 +45,7 @@ export function OwnerDashboardPage() {
   const active = useActiveWorkers();
   const rates = useEmployeeRates();
   const bids = useBids();
+  const bidsEnabled = useBidsEnabled();
   const inspections = useInspections();
   const dash = useOwnerDashboard(rates.data);
   const vehicles = useVehicles();
@@ -105,7 +106,7 @@ export function OwnerDashboardPage() {
   const today = localDateKey(new Date(), timezone);
   const in14 = addDaysToKey(today, 30);
   const d = dash.data;
-  const openBids = (bids.data ?? []).filter((b) => ['invited', 'estimating'].includes(b.status));
+  const openBids = (bidsEnabled ? bids.data ?? [] : []).filter((b) => ['invited', 'estimating'].includes(b.status));
   const hasRates = (rates.data?.size ?? 0) > 0;
   const siteName = (id: string) => (jobSites.data ?? []).find((s) => s.id === id)?.name ?? 'Job site';
 
@@ -164,7 +165,7 @@ export function OwnerDashboardPage() {
   const big = [
     { label: 'Hours this week', value: formatDuration(weekMin), note: d ? `${delta >= 0 ? '+' : '−'}${formatDuration(Math.abs(delta))} vs last week` : '', good: delta >= 0, to: '/app/timesheets?view=shifts' },
     { label: 'Cost this week', value: money((d?.laborWeek ?? 0) + (d?.materialWeek ?? 0)), note: hasRates ? `labor ${money(d?.laborWeek ?? 0)} · material ${money(d?.materialWeek ?? 0)}` : `material ${money(d?.materialWeek ?? 0)} · set hourly rates for labor`, good: null, to: '/app/reports' },
-    { label: 'Job sites', value: String(sites.length), note: openBids.length ? `${openBids.length} bid${openBids.length === 1 ? '' : 's'} in progress` : 'no open bids', good: null, to: '/app/job-sites' },
+    { label: 'Job sites', value: String(sites.length), note: openBids.length ? `${openBids.length} bid${openBids.length === 1 ? '' : 's'} in progress` : bidsEnabled ? 'no open bids' : 'in your company', good: null, to: '/app/job-sites' },
     { label: 'Punch open', value: String(d?.punchOpen ?? 0), note: `${d?.punchFixedWeek ?? 0} fixed this week`, good: (d?.punchFixedWeek ?? 0) > 0 ? true : null, to: '/app/job-sites' },
   ];
 
@@ -221,7 +222,7 @@ export function OwnerDashboardPage() {
 
         <div className="flex gap-2">
           <button type="button" onClick={() => setScanOpen(true)} className="h-[46px] flex-1 rounded-2xl bg-volt-500 text-sm font-bold text-navy-900">Scan receipt</button>
-          <Link to="/app/bids" className="grid h-[46px] flex-1 place-items-center rounded-2xl bg-white text-sm font-semibold text-navy-900">New bid</Link>
+          {bidsEnabled && <Link to="/app/bids" className="grid h-[46px] flex-1 place-items-center rounded-2xl bg-white text-sm font-semibold text-navy-900">New bid</Link>}
           <Link to="/app/job-sites" className="grid h-[46px] flex-1 place-items-center rounded-2xl bg-white text-sm font-semibold text-navy-900">Job site</Link>
         </div>
 
@@ -261,9 +262,11 @@ export function OwnerDashboardPage() {
             <button type="button" onClick={() => setScanOpen(true)} className="flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 text-sm font-semibold hover:bg-white/10">
               <Receipt className="h-4 w-4" /> Scan receipt
             </button>
-            <Link to="/app/bids" className="flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 text-sm font-semibold hover:bg-white/10">
-              <FileStack className="h-4 w-4" /> New bid
-            </Link>
+            {bidsEnabled && (
+              <Link to="/app/bids" className="flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 text-sm font-semibold hover:bg-white/10">
+                <FileStack className="h-4 w-4" /> New bid
+              </Link>
+            )}
             <Link to="/app/job-sites" className="flex h-10 items-center gap-2 rounded-xl bg-volt-500 px-4 text-sm font-bold text-navy-900 hover:bg-volt-400">
               <Plus className="h-4 w-4" /> Job site
             </Link>
