@@ -15,6 +15,7 @@ import { useBids } from '@/hooks/useBids';
 import { useInspections } from '@/hooks/useInspections';
 import { useOwnerDashboard } from '@/hooks/useOwnerDashboard';
 import { useVehicleIssues, useVehicles, useVehicleServices, vehicleFlags } from '@/hooks/useVehicles';
+import { effectiveStatus, missingCount, useDeliveries } from '@/hooks/useDeliveries';
 import { Avatar } from '@/components/ui/widgets';
 import { Button } from '@/components/ui/Button';
 import { OnboardingChecklist, type OnboardingStep } from '@/components/OnboardingChecklist';
@@ -51,6 +52,7 @@ export function OwnerDashboardPage() {
   const vehicles = useVehicles();
   const vehicleServices = useVehicleServices();
   const vehicleIssues = useVehicleIssues();
+  const deliveries = useDeliveries();
   const [scanOpen, setScanOpen] = useState(false);
   const [showAllTodos, setShowAllTodos] = useState(false);
 
@@ -153,6 +155,20 @@ export function OwnerDashboardPage() {
   for (const v of vehicles.data ?? []) {
     for (const f of vehicleFlags(v, vehicleServices.data ?? [], vehicleIssues.data ?? [])) {
       todos.push({ key: `v${v.id}${f.key}`, tag: 'V', tone: f.tone === 'green' ? 'blue' : f.tone, title: `${v.name}: ${f.text}`, sub: [v.plate, v.driver?.full_name].filter(Boolean).join(' · '), to: '/app/vehicles' });
+    }
+  }
+
+  {
+    const tz = timezone;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: tz });
+    const tmr = new Date(`${today}T12:00:00`); tmr.setDate(tmr.getDate() + 1);
+    const tomorrow = tmr.toLocaleDateString('en-CA');
+    for (const dl of deliveries.data ?? []) {
+      const st = effectiveStatus(dl, today);
+      const where = dl.site?.name ?? 'Garage';
+      if (st === 'late') todos.push({ key: `dl${dl.id}`, tag: 'D', tone: 'red', title: `Delivery late: ${dl.supplier}`, sub: [dl.po_number, where].filter(Boolean).join(' · '), to: '/app/deliveries' });
+      else if (st === 'partial') todos.push({ key: `dl${dl.id}`, tag: 'D', tone: 'amber', title: `${missingCount(dl)} missing: ${dl.supplier}`, sub: [dl.po_number, where].filter(Boolean).join(' · '), to: '/app/deliveries' });
+      else if ((st === 'ordered' || st === 'way') && (dl.delivery_date === today || dl.delivery_date === tomorrow)) todos.push({ key: `dl${dl.id}`, tag: 'D', tone: 'blue', title: `Delivery ${dl.delivery_date === today ? 'today' : 'tomorrow'}: ${dl.supplier}`, sub: [where, dl.time_window].filter(Boolean).join(' · '), to: '/app/deliveries' });
     }
   }
 

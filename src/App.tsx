@@ -35,6 +35,8 @@ import { MyVehiclePage } from '@/pages/employee/MyVehiclePage';
 import { AskVoltPage } from '@/pages/AskVoltPage';
 import { GaragePage } from '@/pages/GaragePage';
 import { SchedulePage } from '@/pages/SchedulePage';
+import { DeliveriesPage } from '@/pages/owner/DeliveriesPage';
+import { RequireDeliveries } from '@/components/layout/RequireDeliveries';
 import { VehiclesPage } from '@/pages/owner/VehiclesPage';
 import { MyTimesheetsPage } from '@/pages/employee/MyTimesheetsPage';
 import { EmployeeJobSitesPage } from '@/pages/employee/EmployeeJobSitesPage';
@@ -98,6 +100,7 @@ const router = createBrowserRouter([
                   { path: 'timesheets', element: <TimesheetsPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <MaterialsPage /> },
+                  { element: <RequireDeliveries />, children: [{ path: 'deliveries', element: <DeliveriesPage /> }] },
                   { path: 'vehicles', element: <VehiclesPage /> },
                   { path: 'ask', element: <AskVoltPage /> },
                   { path: 'garage', element: <GaragePage /> },

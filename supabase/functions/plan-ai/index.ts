@@ -9,6 +9,7 @@
 //   action "parse_receipt" (member): reads a store receipt photo / PDF into material lines
 //   action "assistant"     (member): Ask Volt assistant (company data + electrical help, read-only)
 //   action "garage_scan"   (owner):  photo of a shelf -> list of materials;  "garage_ask" (member): "do we have …?"
+//   action "delivery_scan" (owner):  order confirmation / tracking screenshot -> delivery
 //   action "vehicle_scan"  (member): reads a vehicle document, shop receipt, fuel receipt or odometer photo (cheap model)
 //   no action, images  (owner)  : reads legend / schedule page images (returns JSON)
 //
@@ -628,6 +629,17 @@ async function askContext(admin: any, companyId: string, userId: string, isOwner
     if (!(bids ?? []).length) out.push('- none');
     // deno-lint-ignore no-explicit-any
     out.push(`\nTIMESHEETS waiting for approval: ${(ts ?? []).map((t: any) => `${person.get(t.employee_id)} (week ${t.week_start})`).join(', ') || 'none'} · link /app/timesheets`);
+    const { data: comp2 } = await admin.from('companies').select('deliveries_enabled').eq('id', companyId).maybeSingle();
+    if (comp2?.deliveries_enabled !== false) {
+      const { data: dels } = await admin.from('deliveries').select('supplier, po_number, job_site_id, delivery_date, time_window, status, total, delivery_items(name, qty_ordered, qty_received)').eq('company_id', companyId).neq('status', 'received').order('delivery_date').limit(40);
+      out.push('\nDELIVERIES not yet fully received (link /app/deliveries):');
+      for (const d of dels ?? []) {
+        // deno-lint-ignore no-explicit-any
+        const its = (d.delivery_items ?? []).slice(0, 8).map((i: any) => `${i.name} ×${Number(i.qty_ordered)}${i.qty_received != null ? ` (got ${Number(i.qty_received)})` : ''}`).join(', ');
+        out.push(`- ${d.supplier}${d.po_number ? ` ${d.po_number}` : ''} · ${d.job_site_id ? siteName.get(d.job_site_id) ?? 'job site' : 'Garage'} · ${d.delivery_date ?? 'no date'}${d.time_window ? ` ${d.time_window}` : ''} · ${d.status}${d.total ? ` · $${d.total}` : ''} · ${its}`);
+      }
+      if (!(dels ?? []).length) out.push('- none');
+    }
     out.push('\nVEHICLES:');
     for (const v of vans ?? []) {
       // deno-lint-ignore no-explicit-any
@@ -646,7 +658,7 @@ async function askContext(admin: any, companyId: string, userId: string, isOwner
 
 function askSystem(isOwner: boolean, name: string, company: string, memory: string): string {
   const links = isOwner
-    ? '/app (dashboard), /app/timesheets, /app/live-hours, /app/job-sites, /app/job-sites/{id} (use the link given in DATA), /app/inspections, /app/bids, /app/materials, /app/vehicles, /app/employees, /app/reports'
+    ? '/app (dashboard), /app/timesheets, /app/live-hours, /app/job-sites, /app/job-sites/{id} (use the link given in DATA), /app/inspections, /app/bids, /app/materials, /app/vehicles, /app/deliveries, /app/garage, /app/schedule, /app/employees, /app/reports'
     : '/me (home), /me/timesheets, /me/job-sites, /me/inspections, /me/materials, /me/vehicle, /me/bender';
   return `You are Ask Volt, the assistant inside VoltTrack, an app for US electrical contractors.
 You are talking to ${name}, the ${isOwner ? 'OWNER' : 'an EMPLOYEE (electrician)'} of ${company}.
@@ -1146,6 +1158,40 @@ If nothing matches, item_ids is [] and say it is not in the garage. Never invent
       // deno-lint-ignore no-explicit-any
       const valid = new Set((items ?? []).map((i: any) => i.id));
       return json({ item_ids: (parsed.item_ids ?? []).filter((id) => valid.has(id)).slice(0, 3), answer: String(parsed.answer ?? '') });
+    }
+
+    // ---------------------------------------------------------------- Deliveries: order confirmation / tracking screenshot -> delivery (owner)
+    if (action === 'delivery_scan') {
+      if (!isOwner) return json({ error: 'Only the owner can add deliveries' }, 403);
+      if (PROVIDER !== 'openai' || !OPENAI_KEY) return json({ error: 'AI is not set up' }, 500);
+      // deno-lint-ignore no-explicit-any
+      const files: { data: string; mime: string }[] = (Array.isArray(body.files) ? body.files : []).slice(0, 3).map((f: any) => ({ data: String(f?.data ?? ''), mime: String(f?.mime ?? 'image/jpeg') }));
+      if (!files.length || files.some((f) => f.data.length < 100)) return json({ error: 'Add the order PDF or a photo / screenshot' }, 400);
+      if (files.some((f) => f.data.length > 20_000_000)) return json({ error: 'The file is too big' }, 400);
+      if (files.some((f) => f.mime !== 'application/pdf' && !/^image\/(png|jpe?g|webp|gif)$/.test(f.mime))) return json({ error: 'Use a PDF, JPG or PNG' }, 400);
+      const today = new Date().toISOString().slice(0, 10);
+      const prompt = `This is an order confirmation, invoice, packing list, or a screenshot of an order / tracking page (Amazon, Platt, Crescent, Graybar, Home Depot…) for an electrical contractor. Today is ${today}.
+Return ONLY JSON (null when not shown; never invent):
+{"supplier":"store or company name","po_number":"PO / order / sales order number","delivery_date":"YYYY-MM-DD expected or scheduled delivery date","time_window":"e.g. 7–9 AM, by 10 PM","status":"ordered|way|received (on the way / shipped / out for delivery = way; delivered = received)","items":[{"name":"short product name","qty":number,"unit_price":number}],"total":number,"tracking_url":"tracking link if printed"}`;
+      // deno-lint-ignore no-explicit-any
+      const content: any[] = files.map((f, i) => f.mime === 'application/pdf'
+        ? { type: 'input_file', filename: `order${i}.pdf`, file_data: `data:application/pdf;base64,${f.data}` }
+        : { type: 'input_image', image_url: `data:${f.mime};base64,${f.data}`, detail: 'high' });
+      content.push({ type: 'input_text', text: prompt });
+      let answer = ''; let lastErr = '';
+      for (const model of [Deno.env.get('DELIVERY_MODEL'), 'gpt-6.1-terra', 'gpt-5-mini', 'gpt-4.1-mini'].filter(Boolean) as string[]) {
+        const r = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ model, input: [{ role: 'user', content }], text: { format: { type: 'json_object' } }, ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'minimal' } } : {}) }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (r.ok) { answer = openaiText(out); break; }
+        lastErr = out?.error?.message ?? `HTTP ${r.status}`;
+        if (!/model|not found|does not exist|access/i.test(lastErr)) break;
+      }
+      if (!answer) return json({ error: lastErr || 'AI did not answer' }, 502);
+      return json({ order: parseJson(answer) ?? {} });
     }
 
     // ---------------------------------------------------------------- vehicle document / receipt / odometer photo (cheap model)

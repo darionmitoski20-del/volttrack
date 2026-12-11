@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useBidsEnabled } from '@/hooks/useCompany';
+import { useBidsEnabled, useDeliveriesEnabled } from '@/hooks/useCompany';
 import { navFor } from './nav';
 import { Logo } from './Logo';
 import { ChatBadge } from '@/components/chat/ChatBadge';
@@ -9,7 +9,8 @@ import { ChatBadge } from '@/components/chat/ChatBadge';
 export function Sidebar() {
   const { role } = useAuth();
   const bidsEnabled = useBidsEnabled();
-  const items = navFor(role ?? 'employee', { bidsEnabled });
+  const deliveriesEnabled = useDeliveriesEnabled();
+  const items = navFor(role ?? 'employee', { bidsEnabled, deliveriesEnabled });
 
   return (
     <aside className="hidden w-60 shrink-0 flex-col bg-navy-900 lg:flex">

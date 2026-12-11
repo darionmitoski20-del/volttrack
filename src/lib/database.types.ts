@@ -69,6 +69,7 @@ export interface Company {
   mount_standards?: Record<string, string> | null;
   /** Bids feature on (default) or off. Missing until migration 0043 runs, so treat missing as on. */
   bids_enabled?: boolean | null;
+  deliveries_enabled?: boolean | null;
   overtime_alert_hours: number;
   created_at: string;
   updated_at: string;
@@ -502,6 +503,39 @@ export interface CompanyBilling {
   updated_at: string;
 }
 
+export type DeliveryStatus = 'ordered' | 'way' | 'received' | 'late' | 'partial';
+export interface Delivery {
+  id: string;
+  company_id: string;
+  supplier: string;
+  po_number: string | null;
+  job_site_id: string | null;
+  delivery_date: string | null;
+  time_window: string | null;
+  status: DeliveryStatus;
+  total: number | null;
+  tracking_url: string | null;
+  doc_path: string | null;
+  photo_path: string | null;
+  notes: string | null;
+  received_at: string | null;
+  late_notified: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeliveryItem {
+  id: string;
+  delivery_id: string;
+  company_id: string;
+  name: string;
+  qty_ordered: number;
+  qty_received: number | null;
+  unit_price: number | null;
+  sort: number;
+}
+
 export interface ScheduleSite {
   id: string;
   company_id: string;
@@ -714,6 +748,8 @@ export interface Database {
       inspections: TableDef<Inspection>;
       bids: TableDef<Bid>;
       plan_ai_usage: TableDef<PlanAiUsage>;
+      deliveries: TableDef<Delivery>;
+      delivery_items: TableDef<DeliveryItem>;
       schedule_sites: TableDef<ScheduleSite>;
       schedule_crew: TableDef<ScheduleCrew>;
       garage_items: TableDef<GarageItem>;

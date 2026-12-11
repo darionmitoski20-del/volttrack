@@ -19,6 +19,7 @@ import {
   Truck,
   Warehouse,
   CalendarClock,
+  PackageCheck,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ const OWNER_NAV: NavItem[] = [
   { to: '/app/inspections', label: 'Inspections', icon: ClipboardCheck },
   { to: '/app/materials', label: 'Materials', icon: Package },
   { to: '/app/garage', label: 'Garage', icon: Warehouse },
+  { to: '/app/deliveries', label: 'Deliveries', icon: PackageCheck },
   { to: '/app/vehicles', label: 'Vehicles', icon: Truck },
   { to: '/app/reports', label: 'Reports', icon: BarChart3 },
   { to: '/app/analysis', label: 'Analysis', icon: TrendingUp },
@@ -71,11 +73,13 @@ const EMPLOYEE_NAV: NavItem[] = [
 export interface NavOptions {
   /** Owner turned Bids off in Settings: hide it from the menu. */
   bidsEnabled?: boolean;
+  /** Owner turned Deliveries off in Settings: hide it from the menu. */
+  deliveriesEnabled?: boolean;
 }
 
 export function navFor(role: Role, opts: NavOptions = {}): NavItem[] {
   if (role !== 'owner') return EMPLOYEE_NAV;
-  return opts.bidsEnabled === false ? OWNER_NAV.filter((i) => i.to !== '/app/bids') : OWNER_NAV;
+  return OWNER_NAV.filter((i) => !(opts.bidsEnabled === false && i.to === '/app/bids') && !(opts.deliveriesEnabled === false && i.to === '/app/deliveries'));
 }
 
 /** Bottom-nav items for employees (Clock action is rendered separately). */
