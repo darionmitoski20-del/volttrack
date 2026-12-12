@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable, { type RowInput } from 'jspdf-autotable';
-import type { AiCount, AiInstall, AiMaterial, AiReport } from './ai';
+import type { AiCount, AiInstall, AiLight, AiMaterial, AiReport } from './ai';
 
 /**
  * "Materials by room" PDF, made from a plan the AI already read (no new AI call):
@@ -40,6 +40,13 @@ function matchInstall(item: string | undefined, install: AiInstall[]): AiInstall
   return score >= 0.6 ? best : null;
 }
 
+/** Light fixture whose type tag starts the item name, e.g. "L6 wall luminaire" -> type L6. */
+function matchLight(item: string | undefined, lights: AiLight[]): AiLight | null {
+  const first = clean(item).split(/[\s,(]+/)[0]?.toUpperCase() ?? '';
+  if (!first) return null;
+  return lights.find((l) => (l.type ?? '').trim().toUpperCase() === first) ?? null;
+}
+
 export interface MaterialsPdfInput {
   report: AiReport;
   companyName?: string;
@@ -58,9 +65,14 @@ export function materialsPdf({ report: r, companyName, standards = {}, standardK
   const project = typeof r.project === 'string' ? { name: r.project } : r.project ?? {};
   const pname = clean(project.name) || 'Plan';
 
+  const lights = el.lighting ?? r.lighting ?? [];
   const why = (item?: string) => {
     const m = matchInstall(item, install);
-    if (!m) return uncertain(item) ? 'AI was not sure - check the drawings' : 'Counted on the floor plan';
+    if (!m) {
+      const l = matchLight(item, lights);
+      if (l) return [clean(l.description), l.mounting, l.watts ? `${l.watts} W` : '', [l.manufacturer, l.catalog].filter(Boolean).join(' ')].filter(Boolean).join(', ') + ' (fixture schedule)';
+      return uncertain(item) ? 'AI was not sure - check the drawings' : 'Counted on the floor plan';
+    }
     const planH = realHeight(m.mount_height);
     const std = !planH && standardKey ? standards[standardKey(m.device)] : '';
     const h = planH || (std ? `${std} (company standard)` : 'height not on plan');
