@@ -42,7 +42,7 @@ const OPENAI_MODELS = [Deno.env.get('OPENAI_MODEL'), 'gpt-6-astra', 'gpt-6.1-sol
   .filter(Boolean) as string[];
 const CLAUDE_MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
 // Models the owner may pick when reading a plan (to compare quality and price).
-const PICKABLE = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-luna'];
+const PICKABLE = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-5-nano'];
 const DAILY = Number(Deno.env.get('PLAN_AI_DAILY') ?? '20');
 const DAILY_Q = 60;
 const MAX_PDF = 32 * 1024 * 1024; // OpenAI / Claude file limit

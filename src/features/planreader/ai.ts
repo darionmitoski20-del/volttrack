@@ -314,6 +314,7 @@ export async function startAiReport(opts: {
 /** Models the owner can choose for a reading ('' = the server default). */
 export const AI_MODELS: { id: string; label: string }[] = [
   { id: '', label: 'Default model' },
+  { id: 'gpt-5-nano', label: 'OpenAI gpt-5-nano (cheapest, for testing)' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (cheapest)' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (strongest Claude)' },
