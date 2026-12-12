@@ -70,7 +70,7 @@ export function materialsPdf({ report: r, companyName, standards = {}, standardK
     const m = matchInstall(item, install);
     if (!m) {
       const l = matchLight(item, lights);
-      if (l) return [clean(l.description), l.mounting, l.watts ? `${l.watts} W` : '', [l.manufacturer, l.catalog].filter(Boolean).join(' ')].filter(Boolean).join(', ') + ' (fixture schedule)';
+      if (l) return [clean(l.description).replace(/[;,]?\s*(total\s+)?count (was )?not (reliably )?(resolved|clear)[^,;]*/gi, ''), l.mounting, l.watts ? `${l.watts} W` : '', [l.manufacturer, l.catalog].filter(Boolean).join(' ')].filter(Boolean).join(', ') + ' (fixture schedule)';
       return uncertain(item) ? 'AI was not sure - check the drawings' : 'Counted on the floor plan';
     }
     const planH = realHeight(m.mount_height);
