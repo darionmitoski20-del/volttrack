@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, RefreshCw, Send, Copy, Loader2, ChevronDown, Lightbulb, ToggleLeft, Plug, Wifi, Cog, Zap } from 'lucide-react';
+import { Sparkles, RefreshCw, Send, Copy, Loader2, ChevronDown, Lightbulb, ToggleLeft, Plug, Wifi, Cog, Zap, FileDown } from 'lucide-react';
+import { materialsPdf } from './materialsPdf';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select, Textarea } from '@/components/ui/form';
 import { useToast } from '@/components/ui/Toast';
-import { InstallTable } from './InstallTable';
+import { InstallTable, standardKey } from './InstallTable';
 import { AI_MODELS, askAi, openPdf, pollAiReport, pollAsk, startAiReport, type AiCount, type AiReport, type AiTrade } from './ai';
 
 interface ReportRow { status: string; error: string | null; result: AiReport; updated_at: string }
@@ -262,6 +263,15 @@ function ReportView({ r, isOwner, onRerun, rerunning, picker }: { r: AiReport; i
   ];
   const [tab, setTab] = useState('Electrical');
   const trade = d.trades.find((t) => (t.name || 'Other') === tab);
+  const { company } = useCompanyContext();
+  const { showToast } = useToast();
+  const downloadMaterials = () => {
+    try {
+      materialsPdf({ report: r, companyName: company.name, standards: (company.mount_standards ?? {}) as Record<string, string>, standardKey });
+    } catch (e) {
+      showToast('Could not make the PDF', errorMessage(e, 'Try again.'));
+    }
+  };
 
   return (
     <Card className="border-volt-300">
@@ -274,12 +284,15 @@ function ReportView({ r, isOwner, onRerun, rerunning, picker }: { r: AiReport; i
             </div>
             <p className="mt-0.5 text-sm text-ink-muted">{[project.address, project.issue_date].filter(Boolean).join(' · ')}</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" icon={<FileDown className="h-4 w-4" />} onClick={downloadMaterials}>Materials PDF</Button>
           {isOwner && (
             <div className="flex flex-wrap items-center gap-2">
               {picker}
               <Button size="sm" variant="ghost" icon={<RefreshCw className="h-4 w-4" />} loading={rerunning} onClick={onRerun}>Read again</Button>
             </div>
           )}
+          </div>
         </div>
 
         {(r.changes?.length ?? 0) > 0 && (
