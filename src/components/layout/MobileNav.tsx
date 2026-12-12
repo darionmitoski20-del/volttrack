@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { Home, MapPin, Menu, MessageSquare, Plus, Sparkles, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useBidsEnabled, useDeliveriesEnabled } from '@/hooks/useCompany';
+import { useBidsEnabled } from '@/hooks/useCompany';
 import { mobileNavFor } from './nav';
 import { MoreSheet } from './MoreSheet';
 import { ChatBadge } from '@/components/chat/ChatBadge';
@@ -30,8 +30,7 @@ export function MobileNav() {
   const { role } = useAuth();
   const isEmployee = role === 'employee';
   const bidsEnabled = useBidsEnabled();
-  const deliveriesEnabled = useDeliveriesEnabled();
-  const items = mobileNavFor(role ?? 'employee', { bidsEnabled, deliveriesEnabled });
+  const items = mobileNavFor(role ?? 'employee', { bidsEnabled });
   const [showAddHours, setShowAddHours] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();

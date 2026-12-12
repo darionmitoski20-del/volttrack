@@ -109,24 +109,3 @@ export function useSetBidsEnabled() {
     },
   });
 }
-
-/** Is the Deliveries feature on for this company? On unless the owner turned it off in Settings. */
-export function useDeliveriesEnabled(): boolean {
-  const company = useCompany();
-  return company.data?.deliveries_enabled !== false;
-}
-
-/** Owner turns the Deliveries feature on or off. */
-export function useSetDeliveriesEnabled() {
-  const { companyId } = useCompanyContext();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (enabled: boolean) => {
-      const { error } = await supabase.from('companies').update({ deliveries_enabled: enabled } as never).eq('id', companyId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['company', companyId] });
-    },
-  });
-}
