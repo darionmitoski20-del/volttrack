@@ -52,7 +52,7 @@ for (const dev of sizes) {
       await shot(page, `${dev.name}-${role}${p.replace(/\//g, '_').replace(SITE, 'site')}`);
     }
     // bids: new bid modal, a test bid's page, then delete it
-    if (role === 'owner') {
+    if (role === 'owner') try {
       await page.goto(BASE + '/app/bids');
       await page.waitForTimeout(2500);
       await page.getByRole('button', { name: 'New bid' }).first().click();
@@ -72,7 +72,7 @@ for (const dev of sizes) {
         await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
         await page.waitForTimeout(2500);
       }
-    }
+    } catch (e) { console.log('bids skipped:', e.message.split('\n')[0]); }
     // the menu
     const menu = page.getByRole('button', { name: 'More', exact: true });
     if (await menu.isVisible().catch(() => false)) { await menu.click(); await shot(page, `${dev.name}-${role}-menu`); await page.keyboard.press('Escape'); }
