@@ -101,7 +101,7 @@ begin
         st := sites[1 + ((i * 3 + extract(doy from d)::int + (i * extract(dow from d)::int) % 4) % array_length(sites, 1))];
         t_in := (d + time '07:00' + ((i % 3) * interval '15 min')) at time zone tz;
         t_out := t_in + interval '8 hours 30 min' + case when i <= 2 then interval '1 hour 30 min' else interval '0' end
-                 + ((i * 5 + extract(day from d)::int) % 4 - 1) * interval '30 min';
+                 + ((i * 5 + extract(day from d)::int) % 3 - 1) * interval '30 min';
         if d = (now() at time zone tz)::date then
           null;  -- today: the crew on site is added below
         else
