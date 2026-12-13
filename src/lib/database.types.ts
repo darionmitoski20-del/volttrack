@@ -860,6 +860,7 @@ export interface Database {
         Returns: ChatMessage;
       };
       delete_message: { Args: { p_message_id: string }; Returns: ChatMessage };
+      delete_chat_channel: { Args: { p_channel_id: string }; Returns: undefined };
       toggle_reaction: { Args: { p_message_id: string; p_emoji: string }; Returns: boolean };
     };
     Enums: Record<string, never>;

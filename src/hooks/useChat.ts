@@ -315,3 +315,19 @@ export function useMarkRead() {
     },
   });
 }
+
+/** Deletes a whole conversation (channel, members, messages) for everyone. */
+export function useDeleteChannel() {
+  const { companyId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (channelId: string) => {
+      const { error } = await supabase.rpc('delete_chat_channel', { p_channel_id: channelId });
+      if (error) throw error;
+    },
+    onSuccess: (_d, channelId) => {
+      qc.removeQueries({ queryKey: ['chat-messages', channelId] });
+      void qc.invalidateQueries({ queryKey: ['chat-channels', companyId] });
+    },
+  });
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowLeft, Plus, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Plus, MessageSquare, Trash2 } from 'lucide-react';
 import {
   useChannels,
   useMessages,
@@ -9,6 +9,7 @@ import {
   useEditMessage,
   useDeleteMessage,
   useToggleReaction,
+  useDeleteChannel,
 } from '@/hooks/useChat';
 import { useRealtimeMessages } from '@/hooks/useRealtimeMessages';
 import { useCompanyContext } from '@/hooks/useCompanyContext';
@@ -19,6 +20,7 @@ import { NewChatModal } from '@/components/chat/NewChatModal';
 import { MemberProfileModal } from '@/components/chat/MemberProfileModal';
 import { Avatar } from '@/components/ui/widgets';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/Modal';
 import type { ChannelWithDetails } from '@/hooks/useChat';
 
 function channelTitle(ch: ChannelWithDetails, userId: string): string {
@@ -28,7 +30,8 @@ function channelTitle(ch: ChannelWithDetails, userId: string): string {
 }
 
 export function ChatPage() {
-  const { userId } = useCompanyContext();
+  const { userId, role } = useCompanyContext();
+  const isOwner = role === 'owner';
   const channels = useChannels();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
@@ -51,10 +54,28 @@ export function ChatPage() {
   const editMessage = useEditMessage(activeId);
   const deleteMessage = useDeleteMessage(activeId);
   const toggleReaction = useToggleReaction(activeId);
+  const deleteChannel = useDeleteChannel();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useRealtimeMessages(activeId);
 
   const activeChannel = (channels.data ?? []).find((c) => c.id === activeId);
+  const canDelete =
+    !!activeChannel &&
+    (activeChannel.type === 'dm' || activeChannel.created_by === userId || isOwner);
+
+  const handleDeleteChannel = async () => {
+    if (!activeId) return;
+    setDeleteError(null);
+    try {
+      await deleteChannel.mutateAsync(activeId);
+      setConfirmDelete(false);
+      setActiveId(null);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not delete the conversation.');
+    }
+  };
 
   const selectChannel = (id: string) => {
     setActiveId(id);
@@ -155,6 +176,19 @@ export function ChatPage() {
                     </span>
                   )}
                 </div>
+                {canDelete && (
+                  <button
+                    onClick={() => {
+                      setDeleteError(null);
+                      setConfirmDelete(true);
+                    }}
+                    aria-label="Delete conversation"
+                    title="Delete conversation"
+                    className="shrink-0 rounded-lg p-2 text-ink-muted hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-5 w-5" />
+                  </button>
+                )}
               </div>
             </div>
             <Conversation
@@ -179,6 +213,24 @@ export function ChatPage() {
         open={showNew}
         onClose={() => setShowNew(false)}
         onCreated={selectChannel}
+      />
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete conversation?"
+        message={
+          <>
+            <p>
+              All messages, photos and files in this conversation will be deleted for everyone in it. This
+              cannot be undone.
+            </p>
+            {deleteError && <p className="mt-2 text-red-600">{deleteError}</p>}
+          </>
+        }
+        confirmLabel="Delete"
+        loading={deleteChannel.isPending}
+        onConfirm={() => void handleDeleteChannel()}
+        onCancel={() => setConfirmDelete(false)}
       />
 
       <MemberProfileModal userId={profileUserId} onClose={() => setProfileUserId(null)} />
