@@ -52,7 +52,10 @@ export function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () =>
                 const st = status[i.to];
                 return (
                   <Link key={i.to} to={i.to} className="flex min-h-[84px] min-w-0 flex-col justify-between gap-1 rounded-[18px] bg-white px-2.5 py-3 active:bg-navy-50 min-[380px]:px-3">
-                    <b className="text-[13.5px] font-bold leading-tight text-ink [overflow-wrap:anywhere] min-[380px]:text-[15px]">{i.label}</b>
+                    <span className="flex min-w-0 items-start gap-1.5">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#fff3bf] text-navy-900 min-[380px]:h-7 min-[380px]:w-7"><i.icon className="h-3.5 w-3.5 min-[380px]:h-4 min-[380px]:w-4" aria-hidden /></span>
+                      <b className="min-w-0 pt-0.5 text-[13.5px] font-bold leading-tight text-ink [overflow-wrap:anywhere] min-[380px]:pt-1 min-[380px]:text-[15px]">{i.label}</b>
+                    </span>
                     <span className={cn('truncate text-xs', st?.warn ? 'font-semibold text-amber-700' : 'text-ink-muted')}>{st?.text ?? SUB[i.to] ?? ''}</span>
                   </Link>
                 );
