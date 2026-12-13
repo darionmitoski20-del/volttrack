@@ -23,6 +23,9 @@ interface AuthContextValue extends AuthState {
   signOut: () => Promise<void>;
 }
 
+/** Remembers which demo role this browser last picked, to rejoin silently. */
+export const DEMO_ROLE_KEY = 'volttrack-demo-role';
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function loadContext(userId: string): Promise<Pick<AuthState, 'profile' | 'membership'>> {
@@ -111,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.rpc as any)('demo_join', { p_role: role });
     if (error) throw error;
+    try { localStorage.setItem(DEMO_ROLE_KEY, role); } catch { /* storage off: fine */ }
     await applySession(data.session);
   }, [applySession]);
 

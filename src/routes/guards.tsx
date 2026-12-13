@@ -1,5 +1,6 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { useEffect, useRef } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { DEMO_ROLE_KEY, useAuth } from '@/features/auth/AuthProvider';
 import type { Role } from '@/lib/database.types';
 import { FullPageSpinner } from '@/components/ui/Spinner';
 
@@ -17,10 +18,37 @@ export function ProtectedRoute() {
  * are sent to create one (owner onboarding entry point).
  */
 export function RequireCompany() {
-  const { membership, loading } = useAuth();
+  const { membership, loading, session } = useAuth();
   if (loading) return <FullPageSpinner />;
+  if (!membership && session?.user.is_anonymous) return <DemoRejoin />;
   if (!membership) return <Navigate to="/create-company" replace />;
   return <Outlet />;
+}
+
+/**
+ * A demo visitor whose demo seat was folded into a newer one (another tab or
+ * device tapped the same role). Never show "Set up your company" in the demo:
+ * rejoin with the last role, or go back to the sign-in page to pick one.
+ */
+export function DemoRejoin() {
+  const { enterDemo, signOut } = useAuth();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    let role: Role | null = null;
+    try {
+      const v = localStorage.getItem(DEMO_ROLE_KEY);
+      if (v === 'owner' || v === 'employee') role = v;
+    } catch { /* storage off */ }
+    const back = async () => { await signOut(); navigate('/signin', { replace: true }); };
+    if (!role) { void back(); return; }
+    enterDemo(role)
+      .then(() => navigate(role === 'owner' ? '/app' : '/me', { replace: true }))
+      .catch(() => void back());
+  }, [enterDemo, signOut, navigate]);
+  return <FullPageSpinner />;
 }
 
 /** Restricts a subtree to a single role, redirecting others to their home. */

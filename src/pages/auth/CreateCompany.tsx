@@ -9,6 +9,7 @@ import { COMMON_TIMEZONES } from '@/lib/datetime';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input, Select } from '@/components/ui/form';
 import { AuthLayout } from './AuthLayout';
+import { DemoRejoin } from '@/routes/guards';
 
 const guessTimezone = () => {
   try {
@@ -94,6 +95,9 @@ export function CreateCompany() {
       setFormError(errorMessage(err, 'Could not create your company.'));
     }
   });
+
+  // Demo visitors never set up a company.
+  if (session?.user.is_anonymous) return <DemoRejoin />;
 
   return (
     <AuthLayout
