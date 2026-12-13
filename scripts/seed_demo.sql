@@ -100,14 +100,17 @@ begin
         exit when d > (now() at time zone tz)::date;
         st := sites[1 + ((i + extract(dow from d)::int) % array_length(sites, 1))];
         t_in := (d + time '07:00' + ((i % 3) * interval '15 min')) at time zone tz;
-        t_out := t_in + interval '8 hours 30 min' + case when i <= 2 then interval '1 hour' else interval '0' end;
+        t_out := t_in + interval '8 hours 30 min' + case when i <= 2 then interval '1 hour 30 min' else interval '0' end;
         if d = (now() at time zone tz)::date then
           null;  -- today: the crew on site is added below
         else
           insert into time_entries (company_id, employee_id, job_site_id, clock_in, clock_out, status, employee_note)
           values (c, crew[i], st, t_in, t_out, 'completed',
-                  (array['Rough-in, 2nd floor classrooms','Pulled wire to panel LP-2','Set boxes and mud rings','Trim-out: devices and plates','Lighting fixtures L2 / L4','Fire alarm devices'])[1 + (i + k + extract(day from d)::int) % 6]);
-          mins := mins + extract(epoch from t_out - t_in)::int / 60 - 30;
+                  (array['Rough-in, 2nd floor classrooms','Pulled wire to panel LP-2','Set boxes and mud rings','Trim-out: devices and plates','Lighting fixtures L2 / L4','Fire alarm devices'])[1 + (i + k + extract(day from d)::int) % 6])
+          returning id into sch;
+          insert into breaks (company_id, time_entry_id, employee_id, started_at, ended_at)
+          values (c, sch, crew[i], t_in + interval '5 hours', t_in + interval '5 hours 30 min');
+          mins := mins + extract(epoch from t_out - t_in)::int / 60 - 30;  -- 30 min lunch
         end if;
       end loop;
       reg := least(mins, 2400); ot := greatest(mins - 2400, 0);
@@ -134,7 +137,7 @@ begin
   insert into material_categories (company_id, name) values (c, 'Wire & cable'), (c, 'Conduit & fittings'), (c, 'Devices'), (c, 'Lighting'), (c, 'Boxes')
     on conflict do nothing;
   insert into materials (company_id, job_site_id, added_by, category_name, name, quantity, unit, price, clock_in)
-  select c, x.site, x.who, x.cat, x.nm, x.q, x.unit, x.price, now() - (x.ago || ' days')::interval
+  select c, x.site, x.who, x.cat, x.nm, x.q, x.unit, round(x.price / x.q, 2), now() - (x.ago || ' days')::interval
   from (values
     (s_west, crew[1], 'Wire & cable',       'THHN #12 copper, 500 ft spool (black / white / green)', 6, 'pcs', 1284.00, 6),
     (s_west, crew[2], 'Conduit & fittings', '3/4" EMT, 10 ft sticks',                                 120, 'pcs', 1068.00, 5),
