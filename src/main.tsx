@@ -5,9 +5,6 @@ import { queryClient } from '@/lib/query';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import App from '@/App';
 import '@/index.css';
-import { captureDemoCompany } from '@/lib/demoBrand';
-
-captureDemoCompany();
 
 if ('serviceWorker' in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {

@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Company, CompanyMember, Profile, Role } from '@/lib/database.types';
-import { brandCompany } from '@/lib/demoBrand';
 
 interface Membership {
   member: CompanyMember;
@@ -67,13 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setState({ session: null, profile: null, membership: null, role: null, loading: false });
       return;
     }
-    const loaded = await loadContext(session.user.id);
+    const { profile, membership } = await loadContext(session.user.id);
     if (mine !== seq.current) return;
-    const profile = loaded.profile;
-    const isDemo = !!session.user.is_anonymous;
-    const membership = loaded.membership
-      ? { ...loaded.membership, company: brandCompany(loaded.membership.company, isDemo) }
-      : null;
     setState({
       session,
       profile,
