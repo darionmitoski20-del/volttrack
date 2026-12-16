@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import type { Company } from '@/lib/database.types';
 import { useCompanyContext } from './useCompanyContext';
+import { brandCompany, demoCompanyName } from '@/lib/demoBrand';
 
 export function useCompany() {
   const { companyId } = useCompanyContext();
@@ -14,7 +15,8 @@ export function useCompany() {
         .eq('id', companyId)
         .single();
       if (error) throw error;
-      return data;
+      const { data: s } = await supabase.auth.getSession();
+      return brandCompany(data, !!s.session?.user.is_anonymous);
     },
   });
 }
@@ -58,9 +60,13 @@ export function useUpdateCompany() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: CompanyUpdate): Promise<Company> => {
+      // A sales demo shows another firm's name: never save that name into the shared demo company.
+      const shown = demoCompanyName();
+      const { name, ...rest } = input;
+      const update = shown && name === shown ? rest : input;
       const { data, error } = await supabase
         .from('companies')
-        .update(input)
+        .update(update)
         .eq('id', companyId)
         .select('*')
         .single();
