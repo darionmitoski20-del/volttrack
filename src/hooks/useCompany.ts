@@ -109,3 +109,24 @@ export function useSetBidsEnabled() {
     },
   });
 }
+
+/** Is the Pipe Bender feature on for this company? On unless the owner turned it off in Settings. */
+export function useBenderEnabled(): boolean {
+  const company = useCompany();
+  return company.data?.bender_enabled !== false;
+}
+
+/** Owner turns the Pipe Bender feature on or off. */
+export function useSetBenderEnabled() {
+  const { companyId } = useCompanyContext();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const { error } = await supabase.from('companies').update({ bender_enabled: enabled } as never).eq('id', companyId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['company', companyId] });
+    },
+  });
+}

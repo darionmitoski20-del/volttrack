@@ -71,10 +71,14 @@ const EMPLOYEE_NAV: NavItem[] = [
 export interface NavOptions {
   /** Owner turned Bids off in Settings: hide it from the menu. */
   bidsEnabled?: boolean;
+  /** Owner turned Pipe Bender off in Settings: hide it from the menu. */
+  benderEnabled?: boolean;
 }
 
 export function navFor(role: Role, opts: NavOptions = {}): NavItem[] {
-  if (role !== 'owner') return EMPLOYEE_NAV;
+  if (role !== 'owner') {
+    return opts.benderEnabled === false ? EMPLOYEE_NAV.filter((i) => i.to !== '/me/bender') : EMPLOYEE_NAV;
+  }
   return opts.bidsEnabled === false ? OWNER_NAV.filter((i) => i.to !== '/app/bids') : OWNER_NAV;
 }
 

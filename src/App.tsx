@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { ProtectedRoute, RequireCompany, RoleRoute } from '@/routes/guards';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireBids } from '@/components/layout/RequireBids';
+import { RequireBender } from '@/components/layout/RequireBender';
 
 // Auth pages
 import { SignIn } from '@/pages/auth/SignIn';
@@ -130,7 +131,12 @@ const router = createBrowserRouter([
                   { path: 'chat', element: <ChatPage /> },
                   { path: 'inspections', element: <InspectionsPage /> },
                   { path: 'materials', element: <EmployeeMaterialsPage /> },
-                  { path: 'bender', element: <BenderPage /> },
+                  {
+                    element: <RequireBender />,
+                    children: [
+                      { path: 'bender', element: <BenderPage /> },
+                    ],
+                  },
                   { path: 'vehicle', element: <MyVehiclePage /> },
                   { path: 'ask', element: <AskVoltPage /> },
                   { path: 'garage', element: <GaragePage /> },

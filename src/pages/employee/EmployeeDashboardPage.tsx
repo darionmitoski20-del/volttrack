@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useMyAssignedSites } from '@/hooks/useAssignments';
+import { useBenderEnabled } from '@/hooks/useCompany';
 import { useInspections } from '@/hooks/useInspections';
 import { useVehicles, useVehicleServices, vehicleFlags } from '@/hooks/useVehicles';
 import { Clock } from 'lucide-react';
@@ -35,6 +36,7 @@ export function EmployeeDashboardPage() {
   const recent = useTimeEntries({ employeeId: userId });
   const timesheets = useMyTimesheets();
   const sites = useMyAssignedSites();
+  const benderEnabled = useBenderEnabled();
   const inspections = useInspections();
   const vehicles = useVehicles();
   const vehicleServices = useVehicleServices();
@@ -142,7 +144,7 @@ export function EmployeeDashboardPage() {
       <div className="grid grid-cols-2 gap-2.5">
         <Tile to="/me/ask" title="Ask Volt" sub="Ask anything" />
         <Tile to="/me/materials" title="Materials" sub="Scan a receipt" />
-        <Tile to="/me/bender" title="Pipe bender" sub="Offsets, saddles" />
+        {benderEnabled && <Tile to="/me/bender" title="Pipe bender" sub="Offsets, saddles" />}
         <Tile to="/me/vehicle" title="My van" sub={myVan ? (vanFlag?.text ?? 'All good') : 'No van'} warn={!!vanFlag} />
       </div>
 
